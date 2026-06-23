@@ -1,0 +1,292 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { useRole } from '@/context/RoleContext';
+import { mockDocuments } from '@/lib/mock-data/documents';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { 
+  FileText, Upload, Folder, ShieldCheck, Eye, CheckCircle2, XCircle, AlertCircle, Trash2, Calendar
+} from 'lucide-react';
+import { EmployeeDocument, DocumentCategory } from '@/types';
+
+export default function DocumentsPage() {
+  const { role } = useRole();
+  const [documents, setDocuments] = useState<EmployeeDocument[]>([]);
+  const [selectedDoc, setSelectedDoc] = useState<EmployeeDocument | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
+  
+  // Upload States
+  const [newDocName, setNewDocName] = useState('');
+  const [newDocCategory, setNewDocCategory] = useState<DocumentCategory>('identity');
+
+  useEffect(() => {
+    setDocuments(mockDocuments);
+  }, []);
+
+  const handleUpload = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDocName) return;
+
+    const newDoc: EmployeeDocument = {
+      id: `DOC${Date.now()}`,
+      employeeId: 'EMP001',
+      name: newDocName.endsWith('.pdf') ? newDocName : `${newDocName}.pdf`,
+      category: newDocCategory,
+      status: 'uploaded',
+      uploadedAt: new Date().toISOString().split('T')[0],
+      fileSize: '1.2 MB',
+      fileType: 'pdf'
+    };
+
+    setDocuments(prev => [...prev, newDoc]);
+    setNewDocName('');
+  };
+
+  const handleDelete = (id: string) => {
+    setDocuments(prev => prev.filter(d => d.id !== id));
+  };
+
+  const handleVerify = (id: string) => {
+    setDocuments(prev => prev.map(d => d.id === id ? { ...d, status: 'verified', verifiedAt: new Date().toISOString().split('T')[0] } : d));
+  };
+
+  const handleReject = () => {
+    if (!selectedDoc || !rejectionReason) return;
+    setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, status: 'rejected', rejectionReason } : d));
+    setIsRejectOpen(false);
+    setRejectionReason('');
+    setSelectedDoc(null);
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'verified':
+        return <Badge className="bg-emerald-500 hover:bg-emerald-600 font-bold text-[9px] uppercase tracking-wide">Verified</Badge>;
+      case 'rejected':
+        return <Badge variant="destructive" className="font-bold text-[9px] uppercase tracking-wide">Rejected</Badge>;
+      case 'uploaded':
+        return <Badge className="bg-amber-500 hover:bg-amber-600 font-bold text-[9px] uppercase tracking-wide">Uploaded</Badge>;
+      default:
+        return <Badge variant="outline" className="text-slate-400 font-bold text-[9px] uppercase tracking-wide">Missing</Badge>;
+    }
+  };
+
+  return (
+    <div className="p-4 flex flex-col gap-4">
+      {/* Page Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Documents</h1>
+        <p className="text-slate-500 text-sm">Upload identity, tax, and work authorization credentials.</p>
+      </div>
+
+      {role === 'employee' ? (
+        <>
+          {/* Employee Upload Form */}
+          <Card className="shadow-sm border-slate-100">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-semibold">Upload Document</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <form onSubmit={handleUpload} className="flex flex-col gap-3 text-xs">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Document Name</label>
+                  <Input 
+                    placeholder="e.g. Passport_Scan" 
+                    value={newDocName} 
+                    onChange={e => setNewDocName(e.target.value)} 
+                    required 
+                    className="text-xs h-9"
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-3 items-end">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Category</label>
+                    <Select value={newDocCategory} onValueChange={(val: any) => setNewDocCategory(val)}>
+                      <SelectTrigger className="text-xs h-9">
+                        <SelectValue placeholder="Select Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="identity" className="text-xs">Identity proof</SelectItem>
+                        <SelectItem value="tax" className="text-xs">Tax credentials</SelectItem>
+                        <SelectItem value="employment" className="text-xs">Employment papers</SelectItem>
+                        <SelectItem value="work-auth" className="text-xs">Work Authorization</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-9 gap-1.5 font-semibold">
+                    <Upload className="h-3.5 w-3.5" /> Submit File
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* Documents Grid / Vault list */}
+          <Card className="shadow-sm border-slate-100">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold">Document Vault</CardTitle>
+              <CardDescription className="text-xs">Your uploaded corporate record vault</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {documents.length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">
+                  Vault is empty.
+                </div>
+              ) : (
+                <div className="flex flex-col divide-y divide-slate-100">
+                  {documents.map((doc) => (
+                    <div key={doc.id} className="p-4 flex flex-col gap-1.5 hover:bg-slate-50/50 transition-all">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <FileText className="h-5 w-5 text-teal-600" />
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">{doc.name}</p>
+                            <p className="text-[10px] text-slate-500 capitalize">{doc.category} • {doc.fileSize}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(doc.status)}
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(doc.id)} className="h-8 w-8 text-rose-500 hover:text-rose-600 hover:bg-rose-50">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {doc.rejectionReason && (
+                        <div className="mt-1 bg-rose-50 border border-rose-100 p-2 rounded text-[11px] text-rose-800 font-medium">
+                          <span className="font-bold">Rejection Reason:</span> &quot;{doc.rejectionReason}&quot;
+                        </div>
+                      )}
+
+                      {doc.expiryDate && (
+                        <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
+                          <Calendar className="h-3 w-3" />
+                          <span>Expires: {doc.expiryDate}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : (
+        <>
+          {/* Manager / Admin Audit Checklist */}
+          <Card className="shadow-sm border-slate-100">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold">Inbox: Document Approvals</CardTitle>
+              <CardDescription className="text-xs">Needs manual verification audits</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {documents.filter(d => d.status === 'uploaded').length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">
+                  All documents audited.
+                </div>
+              ) : (
+                <div className="flex flex-col divide-y divide-slate-100">
+                  {documents.filter(d => d.status === 'uploaded').map((doc) => (
+                    <div key={doc.id} className="p-4 flex flex-col gap-3">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-2.5">
+                          <Folder className="h-5 w-5 text-slate-400" />
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">{doc.name}</p>
+                            <p className="text-[10px] text-slate-500 capitalize">Uploaded at {doc.uploadedAt} • {doc.fileSize}</p>
+                          </div>
+                        </div>
+                        <Badge className="bg-slate-100 text-slate-700 capitalize font-bold text-[10px]">
+                          {doc.category}
+                        </Badge>
+                      </div>
+
+                      {/* Approval controls */}
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          onClick={() => {
+                            setSelectedDoc(doc);
+                            setIsRejectOpen(true);
+                          }} 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 text-xs h-8 px-3"
+                        >
+                          Reject
+                        </Button>
+                        <Button 
+                          onClick={() => handleVerify(doc.id)} 
+                          size="sm" 
+                          className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-8 px-3"
+                        >
+                          Verify
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Browse Vault History */}
+          <Card className="shadow-sm border-slate-100">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold">Document Audit Trail</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="flex flex-col divide-y divide-slate-100">
+                {documents.filter(d => d.status !== 'uploaded').map((doc) => (
+                  <div key={doc.id} className="p-3.5 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">{doc.name}</p>
+                      <p className="text-[10px] text-slate-500 font-medium capitalize">{doc.category} • Audited</p>
+                    </div>
+                    {getStatusBadge(doc.status)}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {/* Reject Modal */}
+      <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
+        <DialogContent className="max-w-[340px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Reject Document</DialogTitle>
+            <DialogDescription className="text-xs">
+              State the reason for rejecting this document.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3.5 mt-2">
+            <Input 
+              placeholder="e.g. File blurry or expired expiration" 
+              value={rejectionReason} 
+              onChange={e => setRejectionReason(e.target.value)} 
+              required
+              className="text-xs h-9"
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="text-xs h-9">
+                Cancel
+              </Button>
+              <Button onClick={handleReject} disabled={!rejectionReason} className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9">
+                Reject File
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

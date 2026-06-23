@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "react-datepicker/dist/react-datepicker.css";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #fcfff9; /* Cream background */
+  --foreground: #111c14; /* Deep dark green/black */
+  
+  --color-primary-base: #162a1b; /* Dark Forest Green Primary */
+  --color-primary-foreground-base: #fafdf6;
+  
+  --color-secondary-base: #f7faf2;
+  --color-secondary-foreground-base: #111c14;
+  
+  --color-accent-base: #72c235; /* Vibrant green */
+  --color-accent-foreground-base: #ffffff;
+  
+  --color-muted-base: #f2f5ed;
+  --color-muted-foreground-base: #69786d;
+  --color-border-base: #e2e8db;
+  --color-input-base: #e2e8db;
+  --color-ring-base: #162a1b;
+  
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  
+  --color-primary: var(--color-primary-base);
+  --color-primary-foreground: var(--color-primary-foreground-base);
+  
+  --color-secondary: var(--color-secondary-base);
+  --color-secondary-foreground: var(--color-secondary-foreground-base);
+  
+  --color-accent: var(--color-accent-base);
+  --color-accent-foreground: var(--color-accent-foreground-base);
+  
+  --color-muted: var(--color-muted-base);
+  --color-muted-foreground: var(--color-muted-foreground-base);
+  
+  --color-border: var(--color-border-base);
+  --color-input: var(--color-input-base);
+  --color-ring: var(--color-ring-base);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+
+/* Force hide Next.js 15+ Development Indicator */
+nextjs-portal {
+  display: none !important;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
