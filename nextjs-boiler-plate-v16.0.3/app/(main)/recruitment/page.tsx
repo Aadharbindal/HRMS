@@ -173,25 +173,44 @@ export default function RecruitmentPage() {
                   <UserPlus className="h-4 w-4 mr-1" /> Add Candidate
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[320px] rounded-2xl">
-                <DialogHeader>
-                  <DialogTitle className="text-sm">New Candidate</DialogTitle>
+              <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+                <DialogHeader className="mb-2">
+                  <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                    <UserPlus className="h-5 w-5 text-indigo-600" />
+                    New Candidate
+                  </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleAddCandidate} className="flex flex-col gap-3">
-                  <Select value={candJobId} onValueChange={(val) => setCandJobId(val || '')}>
-                    <SelectTrigger className="text-xs h-9">
-                      <SelectValue placeholder="Select Job Posting" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {jobs.filter(j => j.status === 'Active').map(j => (
-                        <SelectItem key={j.id} value={j.id.toString()} className="text-xs">{j.title}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input placeholder="First Name" value={candFirst} onChange={e => setCandFirst(e.target.value)} required className="text-xs h-9" />
-                  <Input placeholder="Last Name" value={candLast} onChange={e => setCandLast(e.target.value)} required className="text-xs h-9" />
-                  <Input placeholder="Email" type="email" value={candEmail} onChange={e => setCandEmail(e.target.value)} required className="text-xs h-9" />
-                  <Button type="submit" className="text-xs h-9">Add Candidate</Button>
+                <form onSubmit={handleAddCandidate} className="flex flex-col gap-5 mt-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Job Posting</label>
+                    <Select value={candJobId} onValueChange={(val) => setCandJobId(val || '')}>
+                      <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3">
+                        <SelectValue placeholder="Select Job Posting" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {jobs.filter(j => j.status === 'Active').map(j => (
+                          <SelectItem key={j.id} value={j.id.toString()} className="text-sm">{j.title}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">First Name</label>
+                      <Input placeholder="e.g. John" value={candFirst} onChange={e => setCandFirst(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Last Name</label>
+                      <Input placeholder="e.g. Doe" value={candLast} onChange={e => setCandLast(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Email</label>
+                    <Input placeholder="john@example.com" type="email" value={candEmail} onChange={e => setCandEmail(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                  </div>
+                  <Button type="submit" className="w-full text-sm font-semibold h-11 mt-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                    Add Candidate
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -202,25 +221,44 @@ export default function RecruitmentPage() {
                   <Plus className="h-4 w-4" /> Post Job
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[320px] rounded-2xl">
-                <DialogHeader>
-                  <DialogTitle className="text-sm">Create Job Posting</DialogTitle>
+              <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+                <DialogHeader className="mb-2">
+                  <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                    <Briefcase className="h-5 w-5 text-indigo-600" />
+                    Create Job Posting
+                  </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreateJob} className="flex flex-col gap-3">
-                  <Input placeholder="Job Title" value={jobTitle} onChange={e => setJobTitle(e.target.value)} required className="text-xs h-9" />
-                  <Input placeholder="Department" value={jobDept} onChange={e => setJobDept(e.target.value)} required className="text-xs h-9" />
-                  <Input placeholder="Location" value={jobLocation} onChange={e => setJobLocation(e.target.value)} required className="text-xs h-9" />
-                  <Select value={jobType} onValueChange={(val) => setJobType(val || 'Full-time')}>
-                    <SelectTrigger className="text-xs h-9">
-                      <SelectValue placeholder="Job Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Full-time" className="text-xs">Full-time</SelectItem>
-                      <SelectItem value="Part-time" className="text-xs">Part-time</SelectItem>
-                      <SelectItem value="Contract" className="text-xs">Contract</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button type="submit" className="text-xs h-9 bg-rose-600 text-white hover:bg-rose-700">Post Job</Button>
+                <form onSubmit={handleCreateJob} className="flex flex-col gap-5 mt-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Job Title</label>
+                    <Input placeholder="e.g. Senior Developer" value={jobTitle} onChange={e => setJobTitle(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Department</label>
+                      <Input placeholder="e.g. Engineering" value={jobDept} onChange={e => setJobDept(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Location</label>
+                      <Input placeholder="e.g. Remote" value={jobLocation} onChange={e => setJobLocation(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Job Type</label>
+                    <Select value={jobType} onValueChange={(val) => setJobType(val || 'Full-time')}>
+                      <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3">
+                        <SelectValue placeholder="Job Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Full-time" className="text-sm">Full-time</SelectItem>
+                        <SelectItem value="Part-time" className="text-sm">Part-time</SelectItem>
+                        <SelectItem value="Contract" className="text-sm">Contract</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button type="submit" className="w-full text-sm font-semibold h-11 mt-2 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                    Post Job
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>

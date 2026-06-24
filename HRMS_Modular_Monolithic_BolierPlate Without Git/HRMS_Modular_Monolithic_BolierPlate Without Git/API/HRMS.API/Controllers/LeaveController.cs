@@ -101,6 +101,69 @@ namespace HRMS.API.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { message = $"Leave request {request.Status.ToLower()}." });
         }
+
+        // GET: api/Leave/balance
+        [HttpGet("balance")]
+        public async Task<IActionResult> GetLeaveBalance()
+        {
+            var userIdString = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+                return Unauthorized();
+
+            // Fetch persisted balances (from LeaveBalance table)
+            var storedBalances = await _context.LeaveBalances
+                .Where(b => b.EmployeeId == userId)
+                .ToListAsync();
+
+            // Define default leave types available to every employee
+            var leaveTypes = new[]
+            {
+                new { type = "casual", label = "Casual Leave", defaultTotal = 12 },
+                new { type = "sick", label = "Sick Leave", defaultTotal = 10 },
+                new { type = "personal", label = "Personal Leave", defaultTotal = 5 },
+                new { type = "maternity", label = "Maternity Leave", defaultTotal = 90 },
+                new { type = "paternity", label = "Paternity Leave", defaultTotal = 15 },
+                new { type = "comp-off", label = "Comp Off", defaultTotal = 5 }
+            };
+
+            // Compute used and pending days from actual leave requests
+            var usedByType = await _context.LeaveRequests
+                .Where(l => l.EmployeeId == userId && l.Status == "Approved")
+                .GroupBy(l => l.Type.ToLower())
+                .Select(g => new { Type = g.Key, Days = g.Count() })
+                .ToListAsync();
+
+            var pendingByType = await _context.LeaveRequests
+                .Where(l => l.EmployeeId == userId && l.Status == "Pending")
+                .GroupBy(l => l.Type.ToLower())
+                .Select(g => new { Type = g.Key, Days = g.Count() })
+                .ToListAsync();
+
+            var result = leaveTypes.Select(lt =>
+            {
+                var stored = storedBalances.FirstOrDefault(b => b.LeaveType.ToLower() == lt.type);
+                var total = stored?.TotalDays > 0 ? stored.TotalDays : lt.defaultTotal;
+                var used = usedByType.FirstOrDefault(u => u.Type == lt.type)?.Days ?? 0;
+                var pending = pendingByType.FirstOrDefault(p => p.Type == lt.type)?.Days ?? 0;
+                var carried = stored?.CarriedForward ?? 0;
+                var encashed = stored?.Encashed ?? 0;
+                var available = Math.Max(0, total - used - pending + carried);
+
+                return new
+                {
+                    Type = lt.type,
+                    Label = lt.label,
+                    Total = total,
+                    Used = used,
+                    Pending = pending,
+                    Available = available,
+                    CarriedForward = carried,
+                    Encashed = encashed
+                };
+            }).ToList();
+
+            return Ok(result);
+        }
     }
 
     public class UpdateLeaveStatusRequest

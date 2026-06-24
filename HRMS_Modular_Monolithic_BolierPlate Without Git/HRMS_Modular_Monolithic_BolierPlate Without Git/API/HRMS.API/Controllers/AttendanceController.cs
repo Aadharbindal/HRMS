@@ -128,5 +128,80 @@ namespace HRMS.API.Controllers
 
             return Ok($"Deleted {records.Count} records for today.");
         }
+
+        // GET: api/attendance/team — Returns today's attendance status for the manager's team
+        [Authorize(Roles = "Admin,HR,Manager")]
+        [HttpGet("team")]
+        public async Task<IActionResult> GetTeamAttendance()
+        {
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var role = User.FindFirstValue(ClaimTypes.Role);
+            if (!int.TryParse(userIdStr, out int userId)) return Unauthorized();
+
+            var today = DateTime.UtcNow.Date;
+            var tomorrow = today.AddDays(1);
+
+            // Get all employees (if HR/Admin get all, if Manager get only direct reports)
+            IQueryable<Employee> empQuery = _context.Employees.Where(e => e.IsActive);
+            if (role == "Manager")
+                empQuery = empQuery.Where(e => e.ManagerId == userId);
+
+            var employees = await empQuery.ToListAsync();
+            var employeeIds = employees.Select(e => e.Id).ToList();
+
+            // Get today's attendance for those employees
+            var todayRecords = await _context.AttendanceRecords
+                .Where(a => employeeIds.Contains(a.EmployeeId) && a.Date >= today && a.Date < tomorrow)
+                .ToListAsync();
+
+            // Get approved leaves for today
+            var approvedLeaves = await _context.LeaveRequests
+                .Where(l => employeeIds.Contains(l.EmployeeId)
+                    && l.Status == "Approved"
+                    && l.StartDate.Date <= today
+                    && l.EndDate.Date >= today)
+                .ToListAsync();
+
+            var result = employees.Select(emp =>
+            {
+                var record = todayRecords.FirstOrDefault(r => r.EmployeeId == emp.Id);
+                var onLeave = approvedLeaves.Any(l => l.EmployeeId == emp.Id);
+                string status;
+                string? clockInTime = null;
+                string? clockOutTime = null;
+
+                if (record != null)
+                {
+                    status = "Present";
+                    clockInTime = record.ClockInTime.HasValue
+                        ? record.ClockInTime.Value.ToLocalTime().ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture)
+                        : null;
+                    clockOutTime = record.ClockOutTime.HasValue
+                        ? record.ClockOutTime.Value.ToLocalTime().ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture)
+                        : null;
+                }
+                else if (onLeave)
+                {
+                    status = "On Leave";
+                }
+                else
+                {
+                    status = "Absent";
+                }
+
+                return new
+                {
+                    emp.Id,
+                    Name = $"{emp.FirstName} {emp.LastName}",
+                    emp.Department,
+                    emp.Designation,
+                    Status = status,
+                    ClockInTime = clockInTime,
+                    ClockOutTime = clockOutTime
+                };
+            }).OrderBy(e => e.Status == "Present" ? 0 : e.Status == "On Leave" ? 1 : 2).ToList();
+
+            return Ok(result);
+        }
     }
 }

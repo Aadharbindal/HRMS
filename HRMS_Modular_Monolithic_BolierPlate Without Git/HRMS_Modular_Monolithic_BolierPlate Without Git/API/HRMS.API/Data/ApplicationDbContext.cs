@@ -25,6 +25,11 @@ namespace HRMS.API.Data
         public DbSet<Announcement> Announcements { get; set; }
         public DbSet<EmployeeTraining> EmployeeTrainings { get; set; }
         public DbSet<OnboardingTask> OnboardingTasks { get; set; }
+        public DbSet<WelcomeMessage> WelcomeMessages { get; set; }
+        public DbSet<RelocationSupport> RelocationSupports { get; set; }
+        public DbSet<TeamIntroduction> TeamIntroductions { get; set; }
+        public DbSet<OnboardingMilestone> OnboardingMilestones { get; set; }
+        public DbSet<LeaveBalance> LeaveBalances { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

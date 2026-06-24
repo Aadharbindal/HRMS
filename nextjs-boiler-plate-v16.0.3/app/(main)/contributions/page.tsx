@@ -125,27 +125,48 @@ export default function ContributionsPage() {
               <Plus className="h-5 w-5" />
             </motion.button>
           </DialogTrigger>
-          <DialogContent className="max-w-[360px] rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-sm">Log Contribution</DialogTitle>
-              <DialogDescription className="text-xs">Add an activity to earn points.</DialogDescription>
+          <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+            <DialogHeader className="mb-2">
+              <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                <Plus className="h-5 w-5 text-indigo-600" />
+                Log Contribution
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 text-sm">
+                Add an activity to earn points.
+              </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleLogContribution} className="flex flex-col gap-3 mt-2">
-              <Input placeholder="Title (e.g. Led a training session)" value={title} onChange={e => setTitle(e.target.value)} required className="text-xs h-9" />
-              <Select value={category} onValueChange={(val) => setCategory(val || 'knowledge-sharing')}>
-                <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="knowledge-sharing" className="text-xs">Knowledge Sharing</SelectItem>
-                  <SelectItem value="process-improvement" className="text-xs">Process Improvement</SelectItem>
-                  <SelectItem value="mentorship" className="text-xs">Mentorship</SelectItem>
-                </SelectContent>
-              </Select>
-              <Textarea placeholder="Describe the impact..." value={description} onChange={e => setDescription(e.target.value)} required className="text-xs min-h-[50px]" />
-              <Input placeholder="Tags (comma separated)" value={tags} onChange={e => setTags(e.target.value)} className="text-xs h-9" />
-              <DialogFooter className="mt-2">
-                <Button type="button" variant="outline" onClick={() => setIsLogModalOpen(false)} className="text-xs h-9">Cancel</Button>
-                <Button type="submit" className="bg-primary text-primary-foreground text-xs h-9">Log It</Button>
-              </DialogFooter>
+            <form onSubmit={handleLogContribution} className="flex flex-col gap-5 mt-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Title</label>
+                <Input placeholder="e.g. Led a training session" value={title} onChange={e => setTitle(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Category</label>
+                <Select value={category} onValueChange={(val) => setCategory(val || 'knowledge-sharing')}>
+                  <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="knowledge-sharing" className="text-sm">Knowledge Sharing</SelectItem>
+                    <SelectItem value="process-improvement" className="text-sm">Process Improvement</SelectItem>
+                    <SelectItem value="mentorship" className="text-sm">Mentorship</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Description</label>
+                <Textarea placeholder="Describe the impact..." value={description} onChange={e => setDescription(e.target.value)} required className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm resize-none" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Tags</label>
+                <Input placeholder="Tags (comma separated)" value={tags} onChange={e => setTags(e.target.value)} className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+              </div>
+              <div className="flex gap-3 mt-2 w-full">
+                <Button type="button" variant="outline" onClick={() => setIsLogModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+                  Cancel
+                </Button>
+                <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                  Log It
+                </Button>
+              </div>
             </form>
           </DialogContent>
         </Dialog>

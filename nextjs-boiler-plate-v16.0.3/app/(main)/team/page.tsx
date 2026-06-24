@@ -117,40 +117,45 @@ export default function TeamPage() {
                 <PlusCircle className="h-4 w-4" />
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[360px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-sm">Add New Employee</DialogTitle>
-                <DialogDescription className="text-xs">Create a new team member account.</DialogDescription>
+            <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+              <DialogHeader className="mb-2">
+                <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                  <UserCheck className="h-5 w-5 text-indigo-600" />
+                  Add New Employee
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 text-sm">
+                  Create a new team member account.
+                </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleAddEmployee} className="flex flex-col gap-3 mt-2">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">First Name</label>
-                    <Input value={newEmp.firstName} onChange={e => setNewEmp({...newEmp, firstName: e.target.value})} required className="text-xs h-9" />
+              <form onSubmit={handleAddEmployee} className="flex flex-col gap-5 mt-2">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">First Name</label>
+                    <Input value={newEmp.firstName} onChange={e => setNewEmp({...newEmp, firstName: e.target.value})} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Last Name</label>
-                    <Input value={newEmp.lastName} onChange={e => setNewEmp({...newEmp, lastName: e.target.value})} required className="text-xs h-9" />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Email</label>
-                  <Input type="email" value={newEmp.email} onChange={e => setNewEmp({...newEmp, email: e.target.value})} required className="text-xs h-9" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Department</label>
-                    <Input value={newEmp.department} onChange={e => setNewEmp({...newEmp, department: e.target.value})} className="text-xs h-9" />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Designation</label>
-                    <Input value={newEmp.designation} onChange={e => setNewEmp({...newEmp, designation: e.target.value})} className="text-xs h-9" />
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Last Name</label>
+                    <Input value={newEmp.lastName} onChange={e => setNewEmp({...newEmp, lastName: e.target.value})} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
                   </div>
                 </div>
-                <DialogFooter className="mt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="text-xs h-9">Cancel</Button>
-                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-9">Create</Button>
-                </DialogFooter>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Email</label>
+                  <Input type="email" value={newEmp.email} onChange={e => setNewEmp({...newEmp, email: e.target.value})} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Department</label>
+                    <Input value={newEmp.department} onChange={e => setNewEmp({...newEmp, department: e.target.value})} className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Designation</label>
+                    <Input value={newEmp.designation} onChange={e => setNewEmp({...newEmp, designation: e.target.value})} className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                  </div>
+                </div>
+                <div className="flex gap-3 mt-2 w-full">
+                  <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">Cancel</Button>
+                  <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">Create</Button>
+                </div>
               </form>
             </DialogContent>
           </Dialog>
@@ -257,62 +262,65 @@ export default function TeamPage() {
       </div>
 
       <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
-        <DialogContent className="max-w-[360px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-bold">Employee Profile</DialogTitle>
+        <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+          <DialogHeader className="mb-2">
+            <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+              <Briefcase className="h-5 w-5 text-indigo-600" />
+              Employee Profile
+            </DialogTitle>
           </DialogHeader>
           {selectedProfileEmployee && (
-            <div className="flex flex-col gap-4 mt-2">
-              <div className="flex items-center gap-3 border-b pb-3">
-                <div className="h-14 w-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-xl shadow-inner uppercase">
+            <div className="flex flex-col gap-5 mt-2">
+              <div className="flex items-center gap-4 border-b border-slate-200/60 pb-5">
+                <div className="h-16 w-16 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center text-indigo-700 font-bold text-2xl shadow-inner uppercase border border-white/60">
                   {selectedProfileEmployee.firstName?.[0] || ''}{selectedProfileEmployee.lastName?.[0] || ''}
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">
+                  <h3 className="font-bold text-slate-900 text-lg tracking-tight">
                     {selectedProfileEmployee.firstName} {selectedProfileEmployee.lastName}
                   </h3>
-                  <p className="text-xs text-slate-500 font-medium">
+                  <p className="text-sm text-slate-500 font-medium mt-0.5">
                     {selectedProfileEmployee.designation || 'Employee'}
                   </p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Department</p>
-                  <p className="font-semibold text-slate-800 mt-0.5">{selectedProfileEmployee.department || 'Unassigned'}</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white/50 p-3 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Department</p>
+                  <p className="font-semibold text-slate-800 mt-1">{selectedProfileEmployee.department || 'Unassigned'}</p>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Role</p>
-                  <p className="font-semibold text-slate-800 mt-0.5">{selectedProfileEmployee.role || 'Employee'}</p>
+                <div className="bg-white/50 p-3 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Role</p>
+                  <p className="font-semibold text-slate-800 mt-1">{selectedProfileEmployee.role || 'Employee'}</p>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Status</p>
-                  <p className="font-semibold mt-0.5 text-slate-800">
+                <div className="bg-white/50 p-3 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</p>
+                  <p className="font-semibold mt-1 text-slate-800">
                     {selectedProfileEmployee.isActive ? (
-                      <span className="text-green-600 font-semibold">Active</span>
+                      <span className="text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md">Active</span>
                     ) : (
-                      <span className="text-amber-600 font-semibold">Inactive</span>
+                      <span className="text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-md">Inactive</span>
                     )}
                   </p>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Joined On</p>
-                  <p className="font-semibold text-slate-800 mt-0.5">
+                <div className="bg-white/50 p-3 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Joined On</p>
+                  <p className="font-semibold text-slate-800 mt-1">
                     {selectedProfileEmployee.dateOfJoining ? new Date(selectedProfileEmployee.dateOfJoining).toLocaleDateString() : 'N/A'}
                   </p>
                 </div>
                 {(role === 'manager' || role === 'hr' || role === 'admin') && (
-                  <div className="col-span-2 border-t pt-2 mt-1">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Annual Salary</p>
-                    <p className="font-bold text-slate-900 text-sm mt-0.5">
+                  <div className="col-span-2 bg-white/50 p-3 rounded-xl border border-slate-100 mt-1">
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Annual Salary</p>
+                    <p className="font-bold text-slate-900 text-lg mt-1">
                       ${selectedProfileEmployee.salary ? selectedProfileEmployee.salary.toLocaleString() : '0'}
                     </p>
                   </div>
                 )}
               </div>
-              <DialogFooter className="mt-2">
-                <Button onClick={() => setIsProfileModalOpen(false)} className="text-xs h-9 bg-slate-800 hover:bg-slate-700 text-white w-full">Close</Button>
-              </DialogFooter>
+              <Button onClick={() => setIsProfileModalOpen(false)} className="w-full text-sm font-semibold h-11 mt-2 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                Close Profile
+              </Button>
             </div>
           )}
         </DialogContent>

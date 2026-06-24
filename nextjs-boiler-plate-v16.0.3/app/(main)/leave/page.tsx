@@ -27,13 +27,10 @@ interface BackendLeaveRequest {
 export default function LeavePage() {
   const { role } = useRole();
   
-  const [balances, setBalances] = useState<LeaveBalance[]>([
-    { type: 'casual', label: 'Casual Leave', total: 12, used: 2, pending: 0, available: 10, carriedForward: 0, encashed: 0 },
-    { type: 'sick', label: 'Sick Leave', total: 10, used: 1, pending: 0, available: 9, carriedForward: 0, encashed: 0 },
-    { type: 'personal', label: 'Personal Time', total: 5, used: 0, pending: 0, available: 5, carriedForward: 0, encashed: 0 }
-  ]);
+  const [balances, setBalances] = useState<any[]>([]);
   const [requests, setRequests] = useState<BackendLeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [balancesLoading, setBalancesLoading] = useState(true);
   
   const [leaveType, setLeaveType] = useState('casual');
   const [startDate, setStartDate] = useState('');
@@ -41,6 +38,22 @@ export default function LeavePage() {
   const [reason, setReason] = useState('');
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [calculatedDays, setCalculatedDays] = useState(0);
+
+  const fetchBalances = async () => {
+    try {
+      setBalancesLoading(true);
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/Leave/balance`);
+      if (res.ok) {
+        const data = await res.json();
+        setBalances(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch leave balances', err);
+    } finally {
+      setBalancesLoading(false);
+    }
+  };
 
   const fetchLeaves = async () => {
     try {
@@ -59,6 +72,7 @@ export default function LeavePage() {
 
   useEffect(() => {
     fetchLeaves();
+    fetchBalances();
     const params = new URLSearchParams(window.location.search);
     if (params.get('apply') === 'true') {
       setIsApplyModalOpen(true);
@@ -163,53 +177,62 @@ export default function LeavePage() {
             <DialogTrigger render={<Button size="sm" className="bg-teal-600 hover:bg-teal-700 text-white text-xs gap-1 h-8 rounded-lg" />}>
               <Plus className="h-4 w-4" /> Apply
             </DialogTrigger>
-            <DialogContent className="max-w-[360px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-sm">Apply for Leave</DialogTitle>
-                <DialogDescription className="text-xs">Fill in the details to submit your request.</DialogDescription>
+            <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+              <DialogHeader className="mb-2">
+                <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                  <Plus className="h-5 w-5 text-teal-600" />
+                  Apply for Leave
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 text-sm">
+                  Fill in the details to submit your request.
+                </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleApplyLeave} className="flex flex-col gap-3.5 mt-2">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Leave Type</label>
+              <form onSubmit={handleApplyLeave} className="flex flex-col gap-5 mt-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Leave Type</label>
                   <Select value={leaveType} onValueChange={(val) => setLeaveType(val || 'casual')}>
-                    <SelectTrigger className="text-xs h-9">
+                    <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3">
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="casual" className="text-xs">Casual Leave</SelectItem>
-                      <SelectItem value="sick" className="text-xs">Sick Leave</SelectItem>
-                      <SelectItem value="personal" className="text-xs">Personal Leave</SelectItem>
+                      <SelectItem value="casual" className="text-sm">Casual Leave</SelectItem>
+                      <SelectItem value="sick" className="text-sm">Sick Leave</SelectItem>
+                      <SelectItem value="personal" className="text-sm">Personal Leave</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Start Date</label>
-                    <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} required className="text-xs h-9" />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Start Date</label>
+                    <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">End Date</label>
-                    <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} required className="text-xs h-9" />
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">End Date</label>
+                    <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                   </div>
                 </div>
 
                 {calculatedDays > 0 && (
-                  <div className="bg-teal-50 p-2.5 rounded-lg border border-teal-100 flex items-center gap-2 text-teal-800 text-xs">
-                    <CalendarRange className="h-4 w-4 text-teal-600 flex-shrink-0" />
+                  <div className="bg-teal-50/80 p-3 rounded-xl border border-teal-100 flex items-center gap-2.5 text-teal-800 text-sm shadow-sm">
+                    <CalendarRange className="h-5 w-5 text-teal-600 flex-shrink-0" />
                     <span className="font-semibold">{calculatedDays} Working Days Requested</span>
                   </div>
                 )}
 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Reason</label>
-                  <Textarea value={reason} onChange={e => setReason(e.target.value)} required placeholder="Provide reason for leave" className="text-xs min-h-[60px]" />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Reason</label>
+                  <Textarea value={reason} onChange={e => setReason(e.target.value)} required placeholder="Provide reason for leave" className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm resize-none" />
                 </div>
 
-                <DialogFooter className="mt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsApplyModalOpen(false)} className="text-xs h-9">Cancel</Button>
-                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-xs h-9 text-white">Submit Request</Button>
-                </DialogFooter>
+                <div className="flex gap-3 mt-2 w-full">
+                  <Button type="button" variant="outline" onClick={() => setIsApplyModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                    Submit Request
+                  </Button>
+                </div>
               </form>
             </DialogContent>
           </Dialog>
@@ -219,7 +242,9 @@ export default function LeavePage() {
       {role === 'employee' ? (
         <>
           <div className="grid grid-cols-2 gap-3.5">
-            {balances.map((bal) => (
+            {balancesLoading ? (
+              <div className="col-span-2 p-4 text-center text-slate-400 text-xs">Loading balances...</div>
+            ) : balances.map((bal) => (
               <Card key={bal.type} className="shadow-sm border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-1.5 h-full bg-teal-500" />
                 <CardContent className="p-3.5 flex flex-col gap-1.5 pl-5">
@@ -228,6 +253,12 @@ export default function LeavePage() {
                     <p className="text-xl font-bold text-slate-800 tracking-tight">{bal.available}d</p>
                     <p className="text-[10px] text-slate-400 font-medium">Used: {bal.used}d</p>
                   </div>
+                  {bal.pending > 0 && (
+                    <p className="text-[10px] text-amber-600 font-medium">{bal.pending}d pending approval</p>
+                  )}
+                  {bal.carriedForward > 0 && (
+                    <p className="text-[10px] text-teal-600 font-medium">+{bal.carriedForward}d carried fwd</p>
+                  )}
                 </CardContent>
               </Card>
             ))}

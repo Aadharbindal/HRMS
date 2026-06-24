@@ -218,130 +218,133 @@ export default function ExpensesPage() {
                 <Plus className="h-4 w-4" /> Claim
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[360px] rounded-2xl overflow-y-auto max-h-[90vh]">
-              <DialogHeader>
-                <DialogTitle className="text-sm">New Reimbursement Claim</DialogTitle>
-                <DialogDescription className="text-xs">
+            <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8 overflow-y-auto max-h-[90vh]">
+              <DialogHeader className="mb-2">
+                <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                  <Receipt className="h-5 w-5 text-teal-600" />
+                  New Reimbursement Claim
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 text-sm">
                   Provide receipt context to request clearance.
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleSubmitClaim} className="flex flex-col gap-3 mt-2">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Claim Type</label>
+              <form onSubmit={handleSubmitClaim} className="flex flex-col gap-5 mt-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Claim Type</label>
                   <Select value={expenseType} onValueChange={(val: any) => setExpenseType(val)}>
-                    <SelectTrigger className="text-xs h-9">
+                    <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="standard" className="text-xs font-medium">Standard Expense</SelectItem>
-                      <SelectItem value="mileage" className="text-xs font-medium">Mileage Allowance</SelectItem>
+                      <SelectItem value="standard" className="text-sm font-medium">Standard Expense</SelectItem>
+                      <SelectItem value="mileage" className="text-sm font-medium">Mileage Allowance</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {expenseType === 'mileage' ? (
                   <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">From Location</label>
-                        <Input value={fromLoc} onChange={e => setFromLoc(e.target.value)} required placeholder="NY Office" className="text-xs h-9" />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">From Location</label>
+                        <Input value={fromLoc} onChange={e => setFromLoc(e.target.value)} required placeholder="NY Office" className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">To Location</label>
-                        <Input value={toLoc} onChange={e => setToLoc(e.target.value)} required placeholder="Client Site" className="text-xs h-9" />
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">To Location</label>
+                        <Input value={toLoc} onChange={e => setToLoc(e.target.value)} required placeholder="Client Site" className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Vehicle Class</label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Vehicle Class</label>
                         <Select value={vehicle} onValueChange={(val) => setVehicle(val || '4-wheeler')}>
-                          <SelectTrigger className="text-xs h-9">
+                          <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="4-wheeler" className="text-xs">Car ($0.45/km)</SelectItem>
-                            <SelectItem value="2-wheeler" className="text-xs">Bike ($0.20/km)</SelectItem>
+                            <SelectItem value="4-wheeler" className="text-sm">Car ($0.45/km)</SelectItem>
+                            <SelectItem value="2-wheeler" className="text-sm">Bike ($0.20/km)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Distance (km)</label>
-                        <Input type="number" value={distance} onChange={e => setDistance(e.target.value)} required placeholder="e.g. 24" className="text-xs h-9" />
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Distance (km)</label>
+                        <Input type="number" value={distance} onChange={e => setDistance(e.target.value)} required placeholder="e.g. 24" className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                       </div>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Category</label>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Category</label>
                       <Select value={category} onValueChange={(val: any) => setCategory(val)}>
-                        <SelectTrigger className="text-xs h-9">
+                        <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="travel" className="text-xs">Travel &amp; Taxi</SelectItem>
-                          <SelectItem value="food" className="text-xs">Meals &amp; Food</SelectItem>
-                          <SelectItem value="accommodation" className="text-xs">Hotels &amp; Lodging</SelectItem>
-                          <SelectItem value="communication" className="text-xs">Internet &amp; Phone</SelectItem>
-                          <SelectItem value="medical" className="text-xs">Medical bills</SelectItem>
-                          <SelectItem value="office-supplies" className="text-xs">Supplies &amp; Hardware</SelectItem>
+                          <SelectItem value="travel" className="text-sm">Travel &amp; Taxi</SelectItem>
+                          <SelectItem value="food" className="text-sm">Meals &amp; Food</SelectItem>
+                          <SelectItem value="accommodation" className="text-sm">Hotels &amp; Lodging</SelectItem>
+                          <SelectItem value="communication" className="text-sm">Internet &amp; Phone</SelectItem>
+                          <SelectItem value="medical" className="text-sm">Medical bills</SelectItem>
+                          <SelectItem value="office-supplies" className="text-sm">Supplies &amp; Hardware</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Receipt Attached</label>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Receipt Attached</label>
                       <Select value={receiptAttached ? 'yes' : 'no'} onValueChange={(val) => setReceiptAttached(val === 'yes')}>
-                        <SelectTrigger className="text-xs h-9">
+                        <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="yes" className="text-xs">Yes, PDF/Image file</SelectItem>
-                          <SelectItem value="no" className="text-xs">No receipt file available</SelectItem>
+                          <SelectItem value="yes" className="text-sm">Yes, PDF/Image file</SelectItem>
+                          <SelectItem value="no" className="text-sm">No receipt file available</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Date</label>
-                    <Input type="date" value={date} onChange={e => setDate(e.target.value)} required className="text-xs h-9" />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Date</label>
+                    <Input type="date" value={date} onChange={e => setDate(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Amount (USD)</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Amount (USD)</label>
                     <Input 
                       type="number" 
                       value={amount} 
                       onChange={e => setAmount(e.target.value)} 
                       disabled={expenseType === 'mileage'} 
                       required 
-                      className="text-xs h-9 font-bold"
+                      className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3 font-bold"
                     />
                   </div>
                 </div>
 
                 {policyMessage && (
-                  <div className="bg-rose-50 border border-rose-100 p-2.5 rounded-lg flex gap-2 text-rose-800 text-[11px] font-medium mt-1">
-                    <AlertTriangle className="h-4 w-4 text-rose-600 flex-shrink-0" />
+                  <div className="bg-rose-50/80 border border-rose-100 p-3 rounded-xl flex items-center gap-2.5 text-rose-800 text-sm font-medium shadow-sm">
+                    <AlertTriangle className="h-5 w-5 text-rose-600 flex-shrink-0" />
                     <span>{policyMessage}</span>
                   </div>
                 )}
 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Description</label>
-                  <Textarea value={description} onChange={e => setDescription(e.target.value)} required placeholder="Provide purchase contexts" className="text-xs min-h-[50px]" />
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Description</label>
+                  <Textarea value={description} onChange={e => setDescription(e.target.value)} required placeholder="Provide purchase contexts" className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm resize-none" />
                 </div>
 
-                <DialogFooter className="mt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsSubmitModalOpen(false)} className="text-xs h-9">
+                <div className="flex gap-3 mt-2 w-full">
+                  <Button type="button" variant="outline" onClick={() => setIsSubmitModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
                     Cancel
                   </Button>
-                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-9">
+                  <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
                     Submit Request
                   </Button>
-                </DialogFooter>
+                </div>
               </form>
             </DialogContent>
           </Dialog>
@@ -479,21 +482,31 @@ export default function ExpensesPage() {
       )}
 
       <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
-        <DialogContent className="max-w-[340px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-sm">Reject Claim</DialogTitle>
-            <DialogDescription className="text-xs">Provide policy check rejection reasons.</DialogDescription>
+        <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+          <DialogHeader className="mb-2">
+            <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-rose-600" />
+              Reject Claim
+            </DialogTitle>
+            <DialogDescription className="text-slate-500 text-sm">
+              Provide policy check rejection reasons.
+            </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3.5 mt-2">
-            <Input 
-              placeholder="e.g. Receipt unreadable or lacks tax detail" 
-              value={rejectReason} 
-              onChange={e => setRejectReason(e.target.value)} 
-              required
-              className="text-xs h-9"
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="text-xs h-9">Cancel</Button>
+          <div className="flex flex-col gap-5 mt-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Reason</label>
+              <Input 
+                placeholder="e.g. Receipt unreadable or lacks tax detail" 
+                value={rejectReason} 
+                onChange={e => setRejectReason(e.target.value)} 
+                required
+                className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-rose-500/30 focus-visible:border-rose-500 transition-all rounded-xl shadow-sm px-3"
+              />
+            </div>
+            <div className="flex gap-3 mt-2 w-full">
+              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+                Cancel
+              </Button>
               <Button onClick={() => {
                 if (selectedClaim && rejectReason) {
                   handleDecision(selectedClaim.id, 'rejected', rejectReason);
@@ -501,10 +514,10 @@ export default function ExpensesPage() {
                   setRejectReason('');
                   setSelectedClaim(null);
                 }
-              }} disabled={!rejectReason} className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9">
+              }} disabled={!rejectReason} className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
                 Confirm Reject
               </Button>
-            </DialogFooter>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

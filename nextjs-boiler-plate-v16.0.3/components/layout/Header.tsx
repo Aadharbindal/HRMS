@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/context/SessionContext';
 import { useRole } from '@/context/RoleContext';
-import { Bell, LogOut, User } from 'lucide-react';
+import { Bell, LogOut, User, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CopilotButton } from '../copilot/CopilotButton';
 import {
@@ -44,6 +44,11 @@ export function Header() {
                 </p>
               </div>
             </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => router.push('/documents')} className="cursor-pointer">
+              <FileText className="mr-2 h-4 w-4" />
+              <span>{role === 'employee' ? 'My Documents' : 'Document Approvals'}</span>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleSignOut} className="text-red-600 focus:text-red-600 cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />

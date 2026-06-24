@@ -50,18 +50,8 @@ export default function AttendancePage() {
 
   // Mock Logs list (includes regularization requests and older checkins)
   const [logs, setLogs] = useState<AttendanceRecord[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<RegularizationRequest[]>([
-    {
-      id: 'REG001',
-      employeeId: 'EMP001',
-      employeeName: 'Alice Johnson',
-      date: '2026-06-22',
-      requestedClockIn: '09:15 AM',
-      requestedClockOut: '06:15 PM',
-      reason: 'Forgot to clock in on web portal, worked from NY office.',
-      status: 'pending'
-    }
-  ]);
+  const [teamAttendance, setTeamAttendance] = useState<any[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<RegularizationRequest[]>([]);
 
   // Live timer & Date setup
   useEffect(() => {
@@ -76,6 +66,23 @@ export default function AttendancePage() {
     
     return () => clearInterval(timer);
   }, []);
+
+  // Fetch team attendance for Manager/HR
+  useEffect(() => {
+    if (role === 'employee') return;
+    const fetchTeamAttendance = async () => {
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+        const res = await fetchWithAuth(`${baseUrl}/api/attendance/team`);
+        if (res.ok) {
+          setTeamAttendance(await res.json());
+        }
+      } catch (err) {
+        console.error('Failed to load team attendance', err);
+      }
+    };
+    fetchTeamAttendance();
+  }, [role]);
 
   // Fetch / Generate default logs
   useEffect(() => {
@@ -496,40 +503,43 @@ export default function AttendancePage() {
                 <DialogTrigger render={<Button variant="outline" size="sm" className="text-xs h-8 border-slate-200" />}>
                   Fix Missing
                 </DialogTrigger>
-                <DialogContent className="max-w-[360px] rounded-2xl">
-                  <DialogHeader>
-                    <DialogTitle className="text-sm">Attendance Regularization</DialogTitle>
-                    <DialogDescription className="text-xs">
+                <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+                  <DialogHeader className="mb-2">
+                    <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                      <RefreshCw className="h-5 w-5 text-indigo-600" />
+                      Attendance Regularization
+                    </DialogTitle>
+                    <DialogDescription className="text-slate-500 text-sm">
                       Submit missing check-in logs for approval.
                     </DialogDescription>
                   </DialogHeader>
-                  <form onSubmit={submitRegularization} className="flex flex-col gap-3.5 mt-2">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Date</label>
-                      <Input type="date" value={regDate} onChange={e => setRegDate(e.target.value)} required className="text-xs h-9" />
+                  <form onSubmit={submitRegularization} className="flex flex-col gap-5 mt-2">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Date</label>
+                      <Input type="date" value={regDate} onChange={e => setRegDate(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Clock In</label>
-                        <Input type="time" value={regClockIn} onChange={e => setRegClockIn(e.target.value)} required className="text-xs h-9" />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Clock In</label>
+                        <Input type="time" value={regClockIn} onChange={e => setRegClockIn(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Clock Out</label>
-                        <Input type="time" value={regClockOut} onChange={e => setRegClockOut(e.target.value)} required className="text-xs h-9" />
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Clock Out</label>
+                        <Input type="time" value={regClockOut} onChange={e => setRegClockOut(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Reason</label>
-                      <Textarea value={regReason} onChange={e => setRegReason(e.target.value)} required placeholder="Provide reason for adjustment" className="text-xs min-h-[60px]" />
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Reason</label>
+                      <Textarea value={regReason} onChange={e => setRegReason(e.target.value)} required placeholder="Provide reason for adjustment" className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm resize-none" />
                     </div>
-                    <DialogFooter className="mt-2">
-                      <Button type="button" variant="outline" onClick={() => setIsRegModalOpen(false)} className="text-xs h-9">
+                    <div className="flex gap-3 mt-2 w-full">
+                      <Button type="button" variant="outline" onClick={() => setIsRegModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
                         Cancel
                       </Button>
-                      <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-xs h-9 text-white">
+                      <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
                         Submit Claim
                       </Button>
-                    </DialogFooter>
+                    </div>
                   </form>
                 </DialogContent>
               </Dialog>
@@ -569,12 +579,16 @@ export default function AttendancePage() {
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
-                <p className="text-2xl font-bold text-slate-800">1 / 2</p>
+                <p className="text-2xl font-bold text-slate-800">
+                  {teamAttendance.filter(m => m.status === 'Present').length} / {teamAttendance.length}
+                </p>
                 <p className="text-xs text-slate-500 font-medium">Employees Clocked In</p>
               </div>
               <div className="flex flex-col gap-1">
-                <p className="text-2xl font-bold text-slate-800">{pendingRequests.filter(r => r.status === 'pending').length}</p>
-                <p className="text-xs text-slate-500 font-medium">Regularize Approvals Pending</p>
+                <p className="text-2xl font-bold text-slate-800">
+                  {teamAttendance.filter(m => m.status === 'Absent').length}
+                </p>
+                <p className="text-xs text-slate-500 font-medium">Not Present Today</p>
               </div>
             </CardContent>
           </Card>
@@ -632,42 +646,44 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
 
-          {/* Active Employees Attendance Status List */}
+          {/* Active Employees Attendance Status List — Real-time from DB */}
           <Card className="shadow-sm border-slate-100">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Team Log Status</CardTitle>
+              <p className="text-[10px] text-slate-400 font-medium mt-0.5">Live attendance for today</p>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="flex flex-col divide-y divide-slate-100">
-                <div className="p-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-slate-200 overflow-hidden flex items-center justify-center font-bold text-xs text-slate-700 border border-slate-300">
-                      AJ
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">Alice Johnson</p>
-                      <p className="text-[10px] text-slate-500 font-medium">Clocked in at 09:00 AM</p>
-                    </div>
-                  </div>
-                  <Badge className="bg-teal-500 text-white hover:bg-teal-500 text-[10px] uppercase font-bold">
-                    Present
-                  </Badge>
+              {teamAttendance.length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading team data...</div>
+              ) : (
+                <div className="flex flex-col divide-y divide-slate-100">
+                  {teamAttendance.map((member: any) => {
+                    const initials = member.name.split(' ').map((n: string) => n[0]).join('').toUpperCase();
+                    const statusColor = member.status === 'Present' ? 'bg-teal-500' : member.status === 'On Leave' ? 'bg-amber-500' : 'bg-slate-300';
+                    const badgeClass = member.status === 'Present' ? 'bg-teal-500 text-white hover:bg-teal-500' : member.status === 'On Leave' ? 'bg-amber-500 text-white hover:bg-amber-500' : '';
+                    return (
+                      <div key={member.id} className="p-3.5 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`h-8 w-8 rounded-full overflow-hidden flex items-center justify-center font-bold text-xs text-white border border-slate-300 ${statusColor}`}>
+                            {initials}
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">{member.name}</p>
+                            <p className="text-[10px] text-slate-500 font-medium">
+                              {member.status === 'Present'
+                                ? `Clocked in at ${member.clockInTime}${member.clockOutTime ? ` · Out: ${member.clockOutTime}` : ''}`
+                                : member.status === 'On Leave' ? 'On approved leave today' : 'Not clocked in'}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge className={`text-[10px] uppercase font-bold ${badgeClass}`} variant={member.status === 'Absent' ? 'outline' : 'default'}>
+                          {member.status}
+                        </Badge>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="p-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-slate-200 overflow-hidden flex items-center justify-center font-bold text-xs text-slate-700 border border-slate-300">
-                      BS
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">Bob Smith</p>
-                      <p className="text-[10px] text-slate-500 font-medium">Not Clocked In yet</p>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="text-slate-400 border-slate-200 text-[10px] uppercase font-bold">
-                    Absent
-                  </Badge>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
         </>

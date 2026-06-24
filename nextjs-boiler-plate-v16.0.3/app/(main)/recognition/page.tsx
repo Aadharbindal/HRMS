@@ -126,39 +126,57 @@ export default function RecognitionPage() {
           <DialogTrigger asChild>
             <Button size="sm" className="bg-rose-500 hover:bg-rose-600 shadow-md">Give Kudos</Button>
           </DialogTrigger>
-          <DialogContent className="max-w-[360px] rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-sm">Give Kudos</DialogTitle>
-              <DialogDescription className="text-xs">Recognize a teammate for their hard work.</DialogDescription>
+          <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+            <DialogHeader className="mb-2">
+              <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                <Award className="h-5 w-5 text-rose-500" />
+                Give Kudos
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 text-sm">
+                Recognize a teammate for their hard work.
+              </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleGiveKudos} className="flex flex-col gap-3 mt-2">
-              <Select value={toEmployeeId} onValueChange={(val) => setToEmployeeId(val || '')}>
-                <SelectTrigger className="text-xs h-9"><SelectValue placeholder="Select Teammate" /></SelectTrigger>
-                <SelectContent>
-                  {employees.map(emp => (
-                    <SelectItem key={emp.id} value={emp.id.toString()} className="text-xs">
-                      {emp.firstName} {emp.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <form onSubmit={handleGiveKudos} className="flex flex-col gap-5 mt-2">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Teammate</label>
+                <Select value={toEmployeeId} onValueChange={(val) => setToEmployeeId(val || '')}>
+                  <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-rose-500/30 focus-visible:border-rose-500 transition-all rounded-xl shadow-sm px-3"><SelectValue placeholder="Select Teammate" /></SelectTrigger>
+                  <SelectContent>
+                    {employees.map(emp => (
+                      <SelectItem key={emp.id} value={emp.id.toString()} className="text-sm">
+                        {emp.firstName} {emp.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               
-              <Select value={category} onValueChange={(val) => setCategory(val || 'excellence')}>
-                <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="excellence" className="text-xs">Excellence</SelectItem>
-                  <SelectItem value="team-player" className="text-xs">Team Player</SelectItem>
-                  <SelectItem value="innovation" className="text-xs">Innovation</SelectItem>
-                  <SelectItem value="leadership" className="text-xs">Leadership</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Category</label>
+                <Select value={category} onValueChange={(val) => setCategory(val || 'excellence')}>
+                  <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-rose-500/30 focus-visible:border-rose-500 transition-all rounded-xl shadow-sm px-3"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="excellence" className="text-sm">Excellence</SelectItem>
+                    <SelectItem value="team-player" className="text-sm">Team Player</SelectItem>
+                    <SelectItem value="innovation" className="text-sm">Innovation</SelectItem>
+                    <SelectItem value="leadership" className="text-sm">Leadership</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               
-              <Textarea placeholder="Message (e.g. Thanks for the help!)" value={message} onChange={e => setMessage(e.target.value)} required className="text-xs min-h-[60px]" />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Message</label>
+                <Textarea placeholder="e.g. Thanks for the help!" value={message} onChange={e => setMessage(e.target.value)} required className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-rose-500/30 focus-visible:border-rose-500 transition-all rounded-xl shadow-sm resize-none" />
+              </div>
               
-              <DialogFooter className="mt-2">
-                <Button type="button" variant="outline" onClick={() => setIsGiveModalOpen(false)} className="text-xs h-9">Cancel</Button>
-                <Button type="submit" className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9">Post Kudos</Button>
-              </DialogFooter>
+              <div className="flex gap-3 mt-2 w-full">
+                <Button type="button" variant="outline" onClick={() => setIsGiveModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+                  Cancel
+                </Button>
+                <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                  Post Kudos
+                </Button>
+              </div>
             </form>
           </DialogContent>
         </Dialog>

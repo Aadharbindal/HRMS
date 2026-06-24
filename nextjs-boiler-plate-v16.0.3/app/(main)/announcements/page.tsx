@@ -133,36 +133,57 @@ export default function AnnouncementsPage() {
                 <Plus className="h-4 w-4" /> Post
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[360px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-sm">New Announcement</DialogTitle>
-                <DialogDescription className="text-xs">Publish a notice to all employees.</DialogDescription>
+            <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+              <DialogHeader className="mb-2">
+                <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                  <Megaphone className="h-5 w-5 text-teal-600" />
+                  New Announcement
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 text-sm">
+                  Publish a notice to all employees.
+                </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handlePost} className="flex flex-col gap-3 mt-2">
-                <Input placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} required className="text-xs h-9" />
-                <div className="grid grid-cols-2 gap-2">
-                  <Select value={category} onValueChange={(val) => setCategory(val || 'policy')}>
-                    <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="policy" className="text-xs">Policy</SelectItem>
-                      <SelectItem value="hr-update" className="text-xs">HR Update</SelectItem>
-                      <SelectItem value="general" className="text-xs">General</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={priority} onValueChange={(val) => setPriority(val || 'medium')}>
-                    <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="urgent" className="text-xs">Urgent</SelectItem>
-                      <SelectItem value="high" className="text-xs">High</SelectItem>
-                      <SelectItem value="medium" className="text-xs">Medium</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <form onSubmit={handlePost} className="flex flex-col gap-5 mt-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Title</label>
+                  <Input placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3" />
                 </div>
-                <Textarea placeholder="Message content..." value={content} onChange={e => setContent(e.target.value)} required className="text-xs min-h-[80px]" />
-                <DialogFooter className="mt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsNewModalOpen(false)} className="text-xs h-9">Cancel</Button>
-                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-9">Publish</Button>
-                </DialogFooter>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Category</label>
+                    <Select value={category} onValueChange={(val) => setCategory(val || 'policy')}>
+                      <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="policy" className="text-sm">Policy</SelectItem>
+                        <SelectItem value="hr-update" className="text-sm">HR Update</SelectItem>
+                        <SelectItem value="general" className="text-sm">General</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Priority</label>
+                    <Select value={priority} onValueChange={(val) => setPriority(val || 'medium')}>
+                      <SelectTrigger className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm px-3"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="urgent" className="text-sm">Urgent</SelectItem>
+                        <SelectItem value="high" className="text-sm">High</SelectItem>
+                        <SelectItem value="medium" className="text-sm">Medium</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Content</label>
+                  <Textarea placeholder="Message content..." value={content} onChange={e => setContent(e.target.value)} required className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-teal-500/30 focus-visible:border-teal-500 transition-all rounded-xl shadow-sm resize-none" />
+                </div>
+                <div className="flex gap-3 mt-2 w-full">
+                  <Button type="button" variant="outline" onClick={() => setIsNewModalOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                    Publish
+                  </Button>
+                </div>
               </form>
             </DialogContent>
           </Dialog>

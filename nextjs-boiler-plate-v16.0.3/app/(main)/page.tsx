@@ -1,10 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRole } from '@/context/RoleContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { fetchWithAuth } from '@/lib/auth/authService';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { Calendar, CheckCircle, ArrowUpRight, Plus, Sparkles, DollarSign, Megaphone, UserPlus, Target, Award } from 'lucide-react';
+import { Calendar, ArrowUpRight, Plus, DollarSign, Megaphone, UserPlus, Target, Award } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
@@ -26,6 +26,25 @@ const itemVariants = {
 export default function Home() {
   const { role } = useRole();
   const [showClockIn, setShowClockIn] = useState(true);
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+        const res = await fetchWithAuth(`${baseUrl}/api/dashboard`);
+        if (res.ok) {
+          setDashboardData(await res.json());
+        }
+      } catch (err) {
+        console.error("Failed to fetch dashboard data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
 
   return (
     <motion.div 
@@ -36,16 +55,20 @@ export default function Home() {
     >
       <motion.div variants={itemVariants} className="flex flex-col gap-6 mt-4">
         <div>
-          <p className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase mb-2">Today • 8:42 AM</p>
+          <p className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase mb-2">Today • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
           <h1 className="text-3xl font-extrabold text-foreground tracking-tight" style={{ fontFamily: 'var(--font-serif)' }}>
             Morning, {role.charAt(0).toUpperCase() + role.slice(1)}.
           </h1>
         </div>
 
-        <p className="text-foreground leading-relaxed">
-          Quiet start to the day. You have <strong>3 tasks</strong> pending and a team meeting at 11:00 AM. 
-          You're currently tracking well against your quarterly goals.
-        </p>
+        {loading ? (
+          <div className="h-8 bg-slate-100 rounded animate-pulse w-3/4"></div>
+        ) : (
+          <p className="text-foreground leading-relaxed">
+            Quiet start to the day. You have <strong>{dashboardData?.pendingTasks ?? 0} tasks</strong> pending and a team meeting at 11:00 AM. 
+            You're currently tracking well against your quarterly goals.
+          </p>
+        )}
 
         {role === 'employee' && showClockIn && (
           <motion.div variants={itemVariants} className="flex gap-3 items-center">
@@ -81,9 +104,13 @@ export default function Home() {
           <p className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase mb-2">
             Leave Balance
           </p>
-          <p className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
-            12 Days
-          </p>
+          {loading ? (
+             <div className="h-10 bg-slate-200/50 rounded animate-pulse w-24"></div>
+          ) : (
+            <p className="text-4xl font-semibold text-foreground tracking-tight tabular-nums">
+              {dashboardData?.leaveBalanceDays ?? 0} Days
+            </p>
+          )}
           <p className="text-sm text-muted-foreground mt-5 max-w-[60%] leading-relaxed">
             You have accrued 2 more days than average for this quarter.
           </p>
@@ -102,9 +129,13 @@ export default function Home() {
                 <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Today</span>
               </div>
             </div>
-            <span className="font-bold text-lg flex items-center gap-1.5 text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-              12 / 15 <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-            </span>
+            {loading ? (
+              <div className="h-6 w-16 bg-slate-100 rounded animate-pulse"></div>
+            ) : (
+              <span className="font-bold text-lg flex items-center gap-1.5 text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                {dashboardData?.teamPresent ?? 0} / {dashboardData?.teamTotal ?? 0} <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+              </span>
+            )}
           </Link>
 
           <Link href="/leave" className="flex items-center justify-between border-b border-border/50 pb-4 hover:opacity-80 transition-opacity">
@@ -117,9 +148,13 @@ export default function Home() {
                 <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Requires Action</span>
               </div>
             </div>
-            <span className="font-bold text-lg flex items-center gap-1.5 text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-              3 <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-            </span>
+            {loading ? (
+              <div className="h-6 w-8 bg-slate-100 rounded animate-pulse"></div>
+            ) : (
+              <span className="font-bold text-lg flex items-center gap-1.5 text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                {dashboardData?.pendingApprovals ?? 0} <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+              </span>
+            )}
           </Link>
         </div>
       )}
@@ -130,9 +165,13 @@ export default function Home() {
             <p className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-1">
               Company Size
             </p>
-            <p className="text-4xl font-bold text-foreground flex items-baseline gap-1.5" style={{ fontFamily: 'var(--font-serif)' }}>
-              142 <span className="text-[10px] font-sans font-medium text-muted-foreground">(View Roster)</span>
-            </p>
+            {loading ? (
+              <div className="h-10 w-24 bg-slate-100 rounded animate-pulse mt-1 mb-2"></div>
+            ) : (
+              <p className="text-4xl font-bold text-foreground flex items-baseline gap-1.5" style={{ fontFamily: 'var(--font-serif)' }}>
+                {dashboardData?.companySize ?? 0} <span className="text-[10px] font-sans font-medium text-muted-foreground">(View Roster)</span>
+              </p>
+            )}
             <p className="text-sm font-bold text-accent mt-2 flex items-center gap-1">
               <ArrowUpRight className="h-4 w-4" />
               +12 this quarter
@@ -140,7 +179,11 @@ export default function Home() {
           </Link>
 
           <div className="bg-secondary rounded-3xl p-4 flex items-center justify-between mt-4">
-            <span className="text-sm font-medium text-foreground ml-2">5 Open Positions</span>
+            {loading ? (
+              <div className="h-5 w-32 bg-slate-200/50 rounded animate-pulse ml-2"></div>
+            ) : (
+              <span className="text-sm font-medium text-foreground ml-2">{dashboardData?.openPositions ?? 0} Open Positions</span>
+            )}
             <Link href="/recruitment">
               <Button size="icon" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 w-10">
                 <Plus className="h-5 w-5" />

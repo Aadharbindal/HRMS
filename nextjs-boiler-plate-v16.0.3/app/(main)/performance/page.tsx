@@ -157,15 +157,32 @@ export default function PerformancePage() {
                   <MessageSquare className="h-4 w-4 mr-1" /> Add Feedback
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[320px] rounded-2xl">
-                <DialogHeader>
-                  <DialogTitle className="text-sm">Submit Review</DialogTitle>
+              <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+                <DialogHeader className="mb-2">
+                  <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5 text-indigo-600" />
+                    Submit Review
+                  </DialogTitle>
+                  <DialogDescription className="text-slate-500 text-sm">
+                    Provide constructive feedback and a rating for your peer.
+                  </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmitFeedback} className="flex flex-col gap-3">
-                  <Input placeholder="Employee ID" type="number" value={feedbackEmpId} onChange={e => setFeedbackEmpId(e.target.value)} required className="text-xs h-9" />
-                  <Input placeholder="Rating (1-5)" type="number" min="1" max="5" value={feedbackRating} onChange={e => setFeedbackRating(e.target.value)} required className="text-xs h-9" />
-                  <Textarea placeholder="Review comments" value={feedbackContent} onChange={e => setFeedbackContent(e.target.value)} required className="text-xs" />
-                  <Button type="submit" className="text-xs h-9">Submit</Button>
+                <form onSubmit={handleSubmitFeedback} className="flex flex-col gap-5 mt-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Employee ID</label>
+                    <Input placeholder="e.g. 104" type="number" value={feedbackEmpId} onChange={e => setFeedbackEmpId(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Rating (1-5)</label>
+                    <Input placeholder="5" type="number" min="1" max="5" value={feedbackRating} onChange={e => setFeedbackRating(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Review Comments</label>
+                    <Textarea placeholder="Share your detailed feedback here..." value={feedbackContent} onChange={e => setFeedbackContent(e.target.value)} required className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm resize-none" />
+                  </div>
+                  <Button type="submit" className="w-full text-sm font-semibold h-11 mt-2 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                    Submit Feedback
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -173,19 +190,36 @@ export default function PerformancePage() {
 
           <Dialog open={isGoalModalOpen} onOpenChange={setIsGoalModalOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1 h-8 rounded-lg">
+              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 h-9 px-4 rounded-xl shadow-sm transition-all active:scale-95">
                 <Plus className="h-4 w-4" /> New Goal
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[320px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-sm">Create Goal</DialogTitle>
+            <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+              <DialogHeader className="mb-2">
+                <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+                  <Target className="h-5 w-5 text-indigo-600" />
+                  Create New Goal
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 text-sm">
+                  Set a clear, measurable goal and track your progress over time.
+                </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleCreateGoal} className="flex flex-col gap-3">
-                <Input placeholder="Goal Title" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} required className="text-xs h-9" />
-                <Textarea placeholder="Description" value={goalDesc} onChange={e => setGoalDesc(e.target.value)} required className="text-xs" />
-                <Input type="date" value={goalDate} onChange={e => setGoalDate(e.target.value)} required className="text-xs h-9" />
-                <Button type="submit" className="text-xs h-9 bg-indigo-600 text-white">Create</Button>
+              <form onSubmit={handleCreateGoal} className="flex flex-col gap-5 mt-2">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Goal Title</label>
+                  <Input placeholder="e.g. Complete Q3 Deliverables" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Description</label>
+                  <Textarea placeholder="What exactly do you want to achieve?" value={goalDesc} onChange={e => setGoalDesc(e.target.value)} required className="text-sm min-h-[100px] bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm resize-none" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Target Date</label>
+                  <Input type="date" value={goalDate} onChange={e => setGoalDate(e.target.value)} required className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-500 transition-all rounded-xl shadow-sm px-3" />
+                </div>
+                <Button type="submit" className="w-full text-sm font-semibold h-11 mt-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
+                  Create Goal
+                </Button>
               </form>
             </DialogContent>
           </Dialog>

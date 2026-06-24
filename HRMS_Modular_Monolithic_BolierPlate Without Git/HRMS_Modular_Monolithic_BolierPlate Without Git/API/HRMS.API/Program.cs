@@ -110,10 +110,33 @@ using (var scope = app.Services.CreateScope())
             FirstName = "Alice",
             LastName = "Johnson",
             Email = "alice@example.com",
-            PasswordHash = "dummyhash",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("password123"),
             Role = "Employee",
             Department = "Engineering",
             Designation = "Software Engineer"
+        });
+        dbContext.SaveChanges();
+    }
+
+    if (!dbContext.JobPostings.Any())
+    {
+        dbContext.JobPostings.Add(new JobPosting
+        {
+            Title = "Senior React Developer",
+            Department = "Engineering",
+            Location = "Remote (US/IN)",
+            Type = "Full-time",
+            Status = "Active",
+            PostedDate = DateTime.UtcNow
+        });
+        dbContext.JobPostings.Add(new JobPosting
+        {
+            Title = "Product Manager",
+            Department = "Product",
+            Location = "HQ (NY)",
+            Type = "Full-time",
+            Status = "Active",
+            PostedDate = DateTime.UtcNow
         });
         dbContext.SaveChanges();
     }

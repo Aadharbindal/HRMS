@@ -320,29 +320,35 @@ export default function DocumentsPage() {
       )}
 
       <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
-        <DialogContent className="max-w-[340px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-sm">Reject Document</DialogTitle>
-            <DialogDescription className="text-xs">
+        <DialogContent className="max-w-md w-[92%] rounded-[24px] border-white/40 bg-white/80 backdrop-blur-2xl shadow-2xl p-6 sm:p-8">
+          <DialogHeader className="mb-2">
+            <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-rose-600" />
+              Reject Document
+            </DialogTitle>
+            <DialogDescription className="text-slate-500 text-sm">
               State the reason for rejecting this document.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-3.5 mt-2">
-            <Input 
-              placeholder="e.g. File blurry or expired expiration" 
-              value={rejectionReason} 
-              onChange={e => setRejectionReason(e.target.value)} 
-              required
-              className="text-xs h-9"
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="text-xs h-9">
+          <div className="flex flex-col gap-5 mt-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Reason</label>
+              <Input 
+                placeholder="e.g. File blurry or expired expiration" 
+                value={rejectionReason} 
+                onChange={e => setRejectionReason(e.target.value)} 
+                required
+                className="text-sm h-11 bg-white/60 border-slate-200 focus-visible:ring-rose-500/30 focus-visible:border-rose-500 transition-all rounded-xl shadow-sm px-3"
+              />
+            </div>
+            <div className="flex gap-3 mt-2 w-full">
+              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="flex-1 text-sm font-semibold h-11 rounded-xl shadow-sm transition-all active:scale-[0.98]">
                 Cancel
               </Button>
-              <Button onClick={handleReject} disabled={!rejectionReason} className="bg-rose-600 hover:bg-rose-700 text-white text-xs h-9">
+              <Button onClick={handleReject} disabled={!rejectionReason} className="flex-1 text-sm font-semibold h-11 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white rounded-xl shadow-md transition-all active:scale-[0.98]">
                 Reject File
               </Button>
-            </DialogFooter>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
