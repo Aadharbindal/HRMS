@@ -1,7 +1,8 @@
 'use client';
+
 import { useState, useEffect } from 'react';
 import { useRole } from '@/context/RoleContext';
-import { mockDocuments } from '@/lib/mock-data/documents';
+import { fetchWithAuth } from '@/lib/auth/authService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,59 +10,120 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  FileText, Upload, Folder, ShieldCheck, Eye, CheckCircle2, XCircle, AlertCircle, Trash2, Calendar
+  FileText, Upload, Folder, Trash2, Calendar
 } from 'lucide-react';
-import { EmployeeDocument, DocumentCategory } from '@/types';
+
+interface EmployeeDocument {
+  id: number;
+  employeeId: number;
+  employeeName?: string;
+  name: string;
+  category: string;
+  status: string;
+  uploadedAt: string;
+  fileSize: string;
+  fileType: string;
+  rejectionReason?: string;
+  expiryDate?: string;
+}
 
 export default function DocumentsPage() {
   const { role } = useRole();
   const [documents, setDocuments] = useState<EmployeeDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  
   const [selectedDoc, setSelectedDoc] = useState<EmployeeDocument | null>(null);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   
   // Upload States
   const [newDocName, setNewDocName] = useState('');
-  const [newDocCategory, setNewDocCategory] = useState<DocumentCategory>('identity');
+  const [newDocCategory, setNewDocCategory] = useState('identity');
+
+  const fetchData = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/document`);
+      if (res.ok) {
+        setDocuments(await res.json());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    setDocuments(mockDocuments);
-  }, []);
+    fetchData();
+  }, [role]);
 
-  const handleUpload = (e: React.FormEvent) => {
+  const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDocName) return;
 
-    const newDoc: EmployeeDocument = {
-      id: `DOC${Date.now()}`,
-      employeeId: 'EMP001',
-      name: newDocName.endsWith('.pdf') ? newDocName : `${newDocName}.pdf`,
-      category: newDocCategory,
-      status: 'uploaded',
-      uploadedAt: new Date().toISOString().split('T')[0],
-      fileSize: '1.2 MB',
-      fileType: 'pdf'
-    };
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/document`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newDocName.endsWith('.pdf') ? newDocName : `${newDocName}.pdf`,
+          category: newDocCategory
+        })
+      });
 
-    setDocuments(prev => [...prev, newDoc]);
-    setNewDocName('');
+      if (res.ok) {
+        setNewDocName('');
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleDelete = (id: string) => {
-    setDocuments(prev => prev.filter(d => d.id !== id));
+  const handleDelete = async (id: number) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/document/${id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleVerify = (id: string) => {
-    setDocuments(prev => prev.map(d => d.id === id ? { ...d, status: 'verified', verifiedAt: new Date().toISOString().split('T')[0] } : d));
+  const handleVerify = async (id: number) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/document/${id}/verify`, {
+        method: 'PUT'
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!selectedDoc || !rejectionReason) return;
-    setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, status: 'rejected', rejectionReason } : d));
-    setIsRejectOpen(false);
-    setRejectionReason('');
-    setSelectedDoc(null);
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/document/${selectedDoc.id}/reject`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: rejectionReason })
+      });
+      if (res.ok) {
+        setIsRejectOpen(false);
+        setRejectionReason('');
+        setSelectedDoc(null);
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -79,7 +141,6 @@ export default function DocumentsPage() {
 
   return (
     <div className="p-4 flex flex-col gap-4">
-      {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Documents</h1>
         <p className="text-slate-500 text-sm">Upload identity, tax, and work authorization credentials.</p>
@@ -87,7 +148,6 @@ export default function DocumentsPage() {
 
       {role === 'employee' ? (
         <>
-          {/* Employee Upload Form */}
           <Card className="shadow-sm border-slate-100">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-semibold">Upload Document</CardTitle>
@@ -129,14 +189,15 @@ export default function DocumentsPage() {
             </CardContent>
           </Card>
 
-          {/* Documents Grid / Vault list */}
           <Card className="shadow-sm border-slate-100">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Document Vault</CardTitle>
               <CardDescription className="text-xs">Your uploaded corporate record vault</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              {documents.length === 0 ? (
+              {loading ? (
+                 <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading vault...</div>
+              ) : documents.length === 0 ? (
                 <div className="p-6 text-center text-slate-400 text-xs font-medium">
                   Vault is empty.
                 </div>
@@ -181,14 +242,15 @@ export default function DocumentsPage() {
         </>
       ) : (
         <>
-          {/* Manager / Admin Audit Checklist */}
           <Card className="shadow-sm border-slate-100">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Inbox: Document Approvals</CardTitle>
               <CardDescription className="text-xs">Needs manual verification audits</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              {documents.filter(d => d.status === 'uploaded').length === 0 ? (
+              {loading ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading documents...</div>
+              ) : documents.filter(d => d.status === 'uploaded').length === 0 ? (
                 <div className="p-6 text-center text-slate-400 text-xs font-medium">
                   All documents audited.
                 </div>
@@ -201,7 +263,7 @@ export default function DocumentsPage() {
                           <Folder className="h-5 w-5 text-slate-400" />
                           <div>
                             <p className="text-xs font-bold text-slate-800">{doc.name}</p>
-                            <p className="text-[10px] text-slate-500 capitalize">Uploaded at {doc.uploadedAt} • {doc.fileSize}</p>
+                            <p className="text-[10px] text-slate-500 capitalize">{doc.employeeName} • Uploaded at {doc.uploadedAt} • {doc.fileSize}</p>
                           </div>
                         </div>
                         <Badge className="bg-slate-100 text-slate-700 capitalize font-bold text-[10px]">
@@ -209,7 +271,6 @@ export default function DocumentsPage() {
                         </Badge>
                       </div>
 
-                      {/* Approval controls */}
                       <div className="flex gap-2 justify-end">
                         <Button 
                           onClick={() => {
@@ -237,7 +298,6 @@ export default function DocumentsPage() {
             </CardContent>
           </Card>
 
-          {/* Browse Vault History */}
           <Card className="shadow-sm border-slate-100">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Document Audit Trail</CardTitle>
@@ -248,7 +308,7 @@ export default function DocumentsPage() {
                   <div key={doc.id} className="p-3.5 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-slate-800">{doc.name}</p>
-                      <p className="text-[10px] text-slate-500 font-medium capitalize">{doc.category} • Audited</p>
+                      <p className="text-[10px] text-slate-500 font-medium capitalize">{doc.employeeName} • {doc.category} • Audited</p>
                     </div>
                     {getStatusBadge(doc.status)}
                   </div>
@@ -259,7 +319,6 @@ export default function DocumentsPage() {
         </>
       )}
 
-      {/* Reject Modal */}
       <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
         <DialogContent className="max-w-[340px] rounded-2xl">
           <DialogHeader>

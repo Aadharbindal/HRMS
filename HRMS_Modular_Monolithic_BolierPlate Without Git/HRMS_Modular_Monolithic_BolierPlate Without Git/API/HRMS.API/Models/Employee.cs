@@ -36,6 +36,16 @@ namespace HRMS.API.Models
         
         public DateTime DateOfJoining { get; set; } = DateTime.UtcNow;
 
+        public bool IsActive { get; set; } = true;
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal Salary { get; set; } = 0;
+
+        public int? ManagerId { get; set; }
+
+        [ForeignKey("ManagerId")]
+        public virtual Employee? Manager { get; set; }
+
         // Navigation property for Attendance Records
         public virtual ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
     }

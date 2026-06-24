@@ -1,10 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { mockContributions, mockAvailableContributions, mockLeaderboard } from '../../../lib/mock-data/contributions';
-import { Trophy, Star, CheckCircle, Clock, Plus, Sparkles, ArrowRight } from 'lucide-react';
-import { useRole } from '../../../context/RoleContext';
+import { useState, useEffect } from 'react';
+import { Trophy, Star, Plus, ArrowRight } from 'lucide-react';
+import { useRole } from '@/context/RoleContext';
+import { fetchWithAuth } from '@/lib/auth/authService';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 
 const TABS = [
   { id: 'my-contributions', label: 'My Log' },
@@ -14,20 +19,88 @@ const TABS = [
 
 const containerVariants = {
   hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 }
-  }
-};
+  show: { opacity: 1, transition: { staggerChildren: 0.1 } }
+} as const;
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 400, damping: 30 } }
-};
+} as const;
 
 export default function ContributionsPage() {
   const { role } = useRole();
   const [activeTab, setActiveTab] = useState('my-contributions');
+  const [data, setData] = useState({
+    myContributions: [] as any[],
+    opportunities: [] as any[],
+    leaderboard: [] as any[]
+  });
+  const [loading, setLoading] = useState(true);
+  const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+
+  // New Contribution Form
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('knowledge-sharing');
+  const [description, setDescription] = useState('');
+  const [tags, setTags] = useState('');
+
+  const fetchData = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/contributions`);
+      if (res.ok) {
+        setData(await res.json());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [role]);
+
+  const handleLogContribution = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title || !description) return;
+
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/contributions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          category,
+          description,
+          tags: tags.split(',').map(t => t.trim()).filter(t => t),
+          suggestedPoints: 50 // Standard points for self-logged contributions
+        })
+      });
+
+      if (res.ok) {
+        setIsLogModalOpen(false);
+        setTitle(''); setDescription(''); setTags('');
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleVote = async (id: number) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/contributions/${id}/vote`, { method: 'PUT' });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const totalPoints = data.myContributions.reduce((sum, c) => sum + c.awardedPoints, 0);
 
   return (
     <motion.div 
@@ -41,16 +114,43 @@ export default function ContributionsPage() {
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Contributions</h1>
           <p className="text-sm text-muted-foreground mt-1">Log value, earn points, get rewarded.</p>
         </div>
-        <motion.button 
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="h-12 w-12 rounded-full shadow-md shadow-glass-inner bg-primary text-primary-foreground flex items-center justify-center hover:shadow-lg transition-all"
-        >
-          <Plus className="h-5 w-5" />
-        </motion.button>
+        
+        <Dialog open={isLogModalOpen} onOpenChange={setIsLogModalOpen}>
+          <DialogTrigger asChild>
+            <motion.button 
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="h-12 w-12 rounded-full shadow-md shadow-glass-inner bg-primary text-primary-foreground flex items-center justify-center hover:shadow-lg transition-all"
+            >
+              <Plus className="h-5 w-5" />
+            </motion.button>
+          </DialogTrigger>
+          <DialogContent className="max-w-[360px] rounded-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-sm">Log Contribution</DialogTitle>
+              <DialogDescription className="text-xs">Add an activity to earn points.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleLogContribution} className="flex flex-col gap-3 mt-2">
+              <Input placeholder="Title (e.g. Led a training session)" value={title} onChange={e => setTitle(e.target.value)} required className="text-xs h-9" />
+              <Select value={category} onValueChange={(val) => setCategory(val || 'knowledge-sharing')}>
+                <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="knowledge-sharing" className="text-xs">Knowledge Sharing</SelectItem>
+                  <SelectItem value="process-improvement" className="text-xs">Process Improvement</SelectItem>
+                  <SelectItem value="mentorship" className="text-xs">Mentorship</SelectItem>
+                </SelectContent>
+              </Select>
+              <Textarea placeholder="Describe the impact..." value={description} onChange={e => setDescription(e.target.value)} required className="text-xs min-h-[50px]" />
+              <Input placeholder="Tags (comma separated)" value={tags} onChange={e => setTags(e.target.value)} className="text-xs h-9" />
+              <DialogFooter className="mt-2">
+                <Button type="button" variant="outline" onClick={() => setIsLogModalOpen(false)} className="text-xs h-9">Cancel</Button>
+                <Button type="submit" className="bg-primary text-primary-foreground text-xs h-9">Log It</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </motion.div>
 
-      {/* Apple-style Segmented Control */}
       <motion.div variants={itemVariants} className="bg-border/40 p-1.5 rounded-full flex relative shadow-inner">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -82,13 +182,15 @@ export default function ContributionsPage() {
           transition={{ duration: 0.2 }}
           className="flex flex-col gap-4"
         >
-          {activeTab === 'my-contributions' && (
+          {loading ? (
+            <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading...</div>
+          ) : activeTab === 'my-contributions' && (
             <>
               <div className="bg-secondary border border-border/60 rounded-[2rem] p-6 flex items-center justify-between shadow-sm shadow-glass-inner relative overflow-hidden">
                 <div className="absolute right-0 top-0 w-32 h-32 bg-accent/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
                 <div className="relative z-10">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-1">Total Points</p>
-                  <p className="text-4xl font-extrabold text-foreground tracking-tight tabular-nums">8,500</p>
+                  <p className="text-4xl font-extrabold text-foreground tracking-tight tabular-nums">{totalPoints.toLocaleString()}</p>
                 </div>
                 <div className="h-14 w-14 rounded-full bg-white shadow-soft flex items-center justify-center relative z-10">
                   <Trophy className="h-6 w-6 text-accent" />
@@ -96,7 +198,7 @@ export default function ContributionsPage() {
               </div>
 
               <div className="space-y-3 mt-2">
-                {mockContributions.map((contribution) => (
+                {data.myContributions.map((contribution) => (
                   <motion.div 
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.99 }}
@@ -117,15 +219,20 @@ export default function ContributionsPage() {
                     
                     <div className="flex items-center justify-between pt-3 border-t border-border/50 pl-2">
                       <div className="flex gap-1.5">
-                        {contribution.tags.map(tag => (
+                        {contribution.tags.map((tag: string) => (
                           <span key={tag} className="text-[9px] font-medium bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">
                             #{tag}
                           </span>
                         ))}
                       </div>
-                      <div className="flex items-center gap-1 font-bold text-accent text-xs">
-                        <Star className="h-3.5 w-3.5 fill-accent" />
-                        +{contribution.awardedPoints || contribution.suggestedPoints}
+                      <div className="flex items-center gap-3">
+                        <button onClick={(e) => { e.stopPropagation(); handleVote(contribution.id); }} className="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-500 font-medium transition-colors">
+                          <Plus className="h-3.5 w-3.5" /> Upvote
+                        </button>
+                        <div className="flex items-center gap-1 font-bold text-accent text-xs">
+                          <Star className="h-3.5 w-3.5 fill-accent" />
+                          +{contribution.awardedPoints || contribution.suggestedPoints}
+                        </div>
                       </div>
                     </div>
                   </motion.div>
@@ -134,11 +241,11 @@ export default function ContributionsPage() {
             </>
           )}
 
-          {activeTab === 'opportunities' && (
+          {!loading && activeTab === 'opportunities' && (
             <>
               <p className="text-sm text-muted-foreground mb-2 px-1">Pick up available tasks to earn extra points and climb the ranks.</p>
               <div className="space-y-3">
-                {mockAvailableContributions.map((opp) => (
+                {data.opportunities.map((opp) => (
                   <div key={opp.id} className="bg-white border border-border/80 rounded-3xl p-5 shadow-sm shadow-glass-inner flex flex-col gap-4">
                     <div className="flex items-start justify-between">
                       <h3 className="text-sm font-bold text-foreground tracking-tight">{opp.title}</h3>
@@ -156,9 +263,9 @@ export default function ContributionsPage() {
             </>
           )}
 
-          {activeTab === 'leaderboard' && (
+          {!loading && activeTab === 'leaderboard' && (
             <div className="space-y-3 mt-2">
-              {mockLeaderboard.map((entry, idx) => (
+              {data.leaderboard.map((entry, idx) => (
                 <div key={entry.employeeId} className={`flex items-center justify-between p-4 rounded-3xl border shadow-sm shadow-glass-inner ${idx === 0 ? 'bg-primary border-primary text-primary-foreground' : 'bg-white border-border/80 text-foreground'}`}>
                   <div className="flex items-center gap-4">
                     <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold text-sm shadow-inner ${idx === 0 ? 'bg-white text-primary' : 'bg-secondary text-muted-foreground'}`}>

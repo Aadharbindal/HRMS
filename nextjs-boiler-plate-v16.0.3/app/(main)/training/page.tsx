@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { mockTrainingModules } from '../../../lib/mock-data/training';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../../../components/ui/card';
 import { Progress } from '../../../components/ui/progress';
 import { Badge } from '../../../components/ui/badge';
@@ -9,6 +8,7 @@ import { Button } from '../../../components/ui/button';
 import { BookOpen, PlayCircle, FileText, HelpCircle, CheckCircle, Clock } from 'lucide-react';
 import { useRole } from '../../../context/RoleContext';
 import { motion } from 'framer-motion';
+import { fetchWithAuth } from '@/lib/auth/authService';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -18,15 +18,34 @@ const containerVariants = {
       staggerChildren: 0.1
     }
   }
-};
+} as const;
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 400, damping: 30 } }
-};
+} as const;
 
 export default function TrainingPage() {
   const { role } = useRole();
+  const [trainingModules, setTrainingModules] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTraining = async () => {
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+        const res = await fetchWithAuth(`${baseUrl}/api/development/training`);
+        if (res.ok) {
+          setTrainingModules(await res.json());
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTraining();
+  }, [role]);
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -55,7 +74,11 @@ export default function TrainingPage() {
       </motion.div>
 
       <div className="space-y-6">
-        {mockTrainingModules.map((module) => (
+        {loading ? (
+          <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading training modules...</div>
+        ) : trainingModules.length === 0 ? (
+          <div className="p-6 text-center text-slate-400 text-xs font-medium">No training modules assigned.</div>
+        ) : trainingModules.map((module) => (
           <motion.div variants={itemVariants} key={module.id}>
             <div className={`relative overflow-hidden rounded-[2rem] border shadow-md shadow-glass-inner ${module.mandatory ? 'border-rose-500/30 bg-rose-50/10' : 'border-border/60 bg-secondary/50'}`}>
               
@@ -97,7 +120,7 @@ export default function TrainingPage() {
                 </div>
 
                 <div className="space-y-2 border-t border-dashed border-border/60 pt-4">
-                  {module.contents.map((content) => (
+                  {module.contents.map((content: any) => (
                     <div key={content.id} className="flex items-center justify-between p-3 bg-background/50 backdrop-blur-md rounded-2xl border border-border/40 shadow-sm transition-colors hover:bg-background/80">
                       <div className="flex items-center gap-3">
                         {getIcon(content.type)}

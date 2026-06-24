@@ -1,0 +1,123 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using HRMS.API.Data;
+using HRMS.API.Models;
+using System.Security.Claims;
+
+namespace HRMS.API.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    public class LeaveController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+
+        public LeaveController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/Leave
+        [HttpGet]
+        public async Task<IActionResult> GetLeaves()
+        {
+            var userIdString = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+            var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value;
+
+            if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            IQueryable<LeaveRequest> query = _context.LeaveRequests.Include(l => l.Employee);
+
+            // Regular employees can only see their own leaves
+            if (userRole == "Employee")
+            {
+                query = query.Where(l => l.EmployeeId == userId);
+            }
+            // Managers could potentially see leaves for their team, but for now we'll let Admin/HR/Manager see all or filter by UI
+            
+            var leaves = await query.Select(l => new {
+                l.Id,
+                l.EmployeeId,
+                EmployeeName = l.Employee != null ? $"{l.Employee.FirstName} {l.Employee.LastName}" : "Unknown",
+                l.StartDate,
+                l.EndDate,
+                l.Type,
+                l.Reason,
+                l.Status,
+                l.AppliedOn
+            }).OrderByDescending(l => l.AppliedOn).ToListAsync();
+
+            return Ok(leaves);
+        }
+
+        // POST: api/Leave
+        [HttpPost]
+        public async Task<IActionResult> RequestLeave([FromBody] LeaveRequestDto request)
+        {
+            var userIdString = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+            
+            if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            var leaveRequest = new LeaveRequest
+            {
+                EmployeeId = userId,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                Type = request.Type,
+                Reason = request.Reason,
+                Status = "Pending",
+                AppliedOn = DateTime.UtcNow
+            };
+
+            _context.LeaveRequests.Add(leaveRequest);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Leave requested successfully.", leaveId = leaveRequest.Id });
+        }
+
+        // PUT: api/Leave/5/status
+        [Authorize(Roles = "Admin,HR,Manager")]
+        [HttpPut("{id}/status")]
+        public async Task<IActionResult> UpdateLeaveStatus(int id, [FromBody] UpdateLeaveStatusDto request)
+        {
+            var leave = await _context.LeaveRequests.FindAsync(id);
+            if (leave == null) return NotFound(new { message = "Leave request not found." });
+
+            if (request.Status != "Approved" && request.Status != "Rejected")
+            {
+                return BadRequest(new { message = "Invalid status. Must be 'Approved' or 'Rejected'." });
+            }
+
+            leave.Status = request.Status;
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = $"Leave request {request.Status.ToLower()}." });
+        }
+    }
+
+    public class UpdateLeaveStatusRequest
+    {
+        public string Status { get; set; } = string.Empty;
+    }
+
+    public class LeaveRequestDto
+    {
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string Type { get; set; } = string.Empty;
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    public class UpdateLeaveStatusDto
+    {
+        public string Status { get; set; } = string.Empty;
+    }
+}

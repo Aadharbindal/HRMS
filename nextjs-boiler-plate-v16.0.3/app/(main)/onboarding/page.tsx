@@ -1,16 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { CheckCircle, Circle, PlayCircle, FileText, Settings, User, Sparkles } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import { motion } from "framer-motion";
-
-const ONBOARDING_TASKS = [
-  { id: 1, title: "Complete Employee Profile", description: "Fill out your emergency contacts and personal details.", icon: User, completed: true },
-  { id: 2, title: "Read Company Handbook", description: "Review our policies, mission, and core values.", icon: FileText, completed: false },
-  { id: 3, title: "Watch Security Training", description: "Mandatory 15-minute video on data security.", icon: PlayCircle, completed: false },
-  { id: 4, title: "Setup Payroll & Benefits", description: "Add your bank account details for direct deposit.", icon: Settings, completed: false },
-];
+import { fetchWithAuth } from '@/lib/auth/authService';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -18,22 +12,61 @@ const containerVariants = {
     opacity: 1,
     transition: { staggerChildren: 0.1 }
   }
-};
+} as const;
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12, filter: 'blur(4px)' },
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 400, damping: 30 } }
-};
+} as const;
 
 export default function OnboardingPage() {
   const { role } = useRole();
-  const [tasks, setTasks] = useState(ONBOARDING_TASKS);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchTasks = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/development/onboarding`);
+      if (res.ok) setTasks(await res.json());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [role]);
 
   const completedCount = tasks.filter(t => t.completed).length;
-  const progress = Math.round((completedCount / tasks.length) * 100);
+  const progress = tasks.length === 0 ? 0 : Math.round((completedCount / tasks.length) * 100);
 
-  const toggleTask = (id: number) => {
+  const toggleTask = async (id: number) => {
+    // Optimistic update
     setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      await fetchWithAuth(`${baseUrl}/api/development/onboarding/${id}/toggle`, {
+        method: 'PUT'
+      });
+    } catch (err) {
+      console.error(err);
+      // Revert optimistic update on failure
+      fetchTasks();
+    }
+  };
+
+  const getIcon = (iconName: string) => {
+    switch (iconName) {
+      case 'User': return <User className={`w-4 h-4 text-muted-foreground`} />;
+      case 'FileText': return <FileText className={`w-4 h-4 text-muted-foreground`} />;
+      case 'PlayCircle': return <PlayCircle className={`w-4 h-4 text-muted-foreground`} />;
+      case 'Settings': return <Settings className={`w-4 h-4 text-muted-foreground`} />;
+      default: return <FileText className={`w-4 h-4 text-muted-foreground`} />;
+    }
   };
 
   return (
@@ -74,7 +107,11 @@ export default function OnboardingPage() {
       <motion.div variants={itemVariants} className="space-y-5">
         <h2 className="text-lg font-bold text-foreground tracking-tight" style={{ fontFamily: 'var(--font-serif)' }}>Your Action Items</h2>
         <div className="space-y-3">
-          {tasks.map((task) => (
+          {loading ? (
+            <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading tasks...</div>
+          ) : tasks.length === 0 ? (
+            <div className="p-6 text-center text-slate-400 text-xs font-medium">No tasks assigned.</div>
+          ) : tasks.map((task) => (
             <motion.div
               key={task.id}
               whileHover={{ scale: 1.02 }}
@@ -95,7 +132,9 @@ export default function OnboardingPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2">
-                  <task.icon className={`w-4 h-4 ${task.completed ? 'text-accent' : 'text-muted-foreground'}`} />
+                  <div className={task.completed ? "opacity-50 text-accent" : ""}>
+                    {getIcon(task.iconName)}
+                  </div>
                   <h3 className={`text-sm font-bold tracking-tight ${task.completed ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
                     {task.title}
                   </h3>
@@ -109,7 +148,7 @@ export default function OnboardingPage() {
         </div>
       </motion.div>
 
-      {progress === 100 && (
+      {progress === 100 && tasks.length > 0 && (
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}

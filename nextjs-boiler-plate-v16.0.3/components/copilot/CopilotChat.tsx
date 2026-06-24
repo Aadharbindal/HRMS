@@ -5,6 +5,7 @@ import { useRole } from '@/context/RoleContext';
 import { usePathname } from 'next/navigation';
 import { Send, Bot, User, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { fetchWithAuth } from '@/lib/auth/authService';
 
 interface Message {
   id: string;
@@ -39,7 +40,8 @@ export function CopilotChat() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/copilot', {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/copilot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

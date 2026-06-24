@@ -1,15 +1,105 @@
 'use client';
 
-import { useState } from 'react';
-import { mockAnnouncements } from '../../../lib/mock-data/announcements';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '../../../components/ui/card';
-import { Badge } from '../../../components/ui/badge';
-import { Button } from '../../../components/ui/button';
-import { Megaphone, FileText, Heart, MessageCircle, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
-import { useRole } from '../../../context/RoleContext';
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Megaphone, FileText, Heart, MessageCircle, Eye, CheckCircle2, AlertCircle, Plus } from 'lucide-react';
+import { useRole } from '@/context/RoleContext';
+import { fetchWithAuth } from '@/lib/auth/authService';
+
+interface Announcement {
+  id: number;
+  priority: string;
+  category: string;
+  title: string;
+  authorName: string;
+  publishedAt: string;
+  content: string;
+  attachmentUrl?: string;
+  views: number;
+  likes: number;
+  comments: number;
+  acknowledged: boolean;
+}
 
 export default function AnnouncementsPage() {
   const { role } = useRole();
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // New Announcement Form
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('policy');
+  const [priority, setPriority] = useState('medium');
+  const [content, setContent] = useState('');
+
+  const fetchData = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/announcements`);
+      if (res.ok) setAnnouncements(await res.json());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [role]);
+
+  const handlePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title || !content) return;
+
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/announcements`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title, category, priority, content
+        })
+      });
+
+      if (res.ok) {
+        setIsNewModalOpen(false);
+        setTitle(''); setContent('');
+        fetchData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleLike = async (id: number) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/announcements/${id}/like`, { method: 'PUT' });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleAcknowledge = async (id: number) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/announcements/${id}/acknowledge`, {
+        method: 'PUT'
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -35,10 +125,56 @@ export default function AnnouncementsPage() {
           <h1 className="text-2xl font-bold tracking-tight">Notice Board</h1>
           <p className="text-sm text-muted-foreground">Company updates & policies.</p>
         </div>
+        
+        {(role === 'hr' || role === 'admin') && (
+          <Dialog open={isNewModalOpen} onOpenChange={setIsNewModalOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="bg-teal-600 hover:bg-teal-700 gap-1 h-8 shadow-sm">
+                <Plus className="h-4 w-4" /> Post
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-[360px] rounded-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-sm">New Announcement</DialogTitle>
+                <DialogDescription className="text-xs">Publish a notice to all employees.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handlePost} className="flex flex-col gap-3 mt-2">
+                <Input placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} required className="text-xs h-9" />
+                <div className="grid grid-cols-2 gap-2">
+                  <Select value={category} onValueChange={(val) => setCategory(val || 'policy')}>
+                    <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="policy" className="text-xs">Policy</SelectItem>
+                      <SelectItem value="hr-update" className="text-xs">HR Update</SelectItem>
+                      <SelectItem value="general" className="text-xs">General</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={priority} onValueChange={(val) => setPriority(val || 'medium')}>
+                    <SelectTrigger className="text-xs h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="urgent" className="text-xs">Urgent</SelectItem>
+                      <SelectItem value="high" className="text-xs">High</SelectItem>
+                      <SelectItem value="medium" className="text-xs">Medium</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Textarea placeholder="Message content..." value={content} onChange={e => setContent(e.target.value)} required className="text-xs min-h-[80px]" />
+                <DialogFooter className="mt-2">
+                  <Button type="button" variant="outline" onClick={() => setIsNewModalOpen(false)} className="text-xs h-9">Cancel</Button>
+                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700 text-white text-xs h-9">Publish</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       <div className="space-y-4 mt-2">
-        {mockAnnouncements.map((announcement) => (
+        {loading ? (
+          <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading notices...</div>
+        ) : announcements.length === 0 ? (
+          <div className="p-6 text-center text-slate-400 text-xs font-medium">No notices published.</div>
+        ) : announcements.map((announcement) => (
           <Card key={announcement.id} className="overflow-hidden border-slate-200">
             <CardHeader className="p-4 pb-2 bg-slate-50/50">
               <div className="flex items-start justify-between gap-2">
@@ -79,20 +215,21 @@ export default function AnnouncementsPage() {
                 <div className="flex items-center gap-1 text-xs">
                   <Eye className="h-3.5 w-3.5" /> {announcement.views}
                 </div>
-                <div className="flex items-center gap-1 text-xs">
+                <button onClick={() => handleLike(announcement.id)} className="flex items-center gap-1 text-xs hover:text-rose-500 transition-colors">
                   <Heart className="h-3.5 w-3.5" /> {announcement.likes}
-                </div>
+                </button>
                 <div className="flex items-center gap-1 text-xs">
                   <MessageCircle className="h-3.5 w-3.5" /> {announcement.comments}
                 </div>
               </div>
               
-              {announcement.category === 'policy' && (
+              {(announcement.category === 'policy' || announcement.priority === 'urgent') && (
                 <Button 
                   size="sm" 
                   variant={announcement.acknowledged ? 'secondary' : 'default'}
                   className={`h-7 text-xs ${announcement.acknowledged ? 'bg-green-50 text-green-700 hover:bg-green-100' : ''}`}
                   disabled={announcement.acknowledged}
+                  onClick={() => handleAcknowledge(announcement.id)}
                 >
                   {announcement.acknowledged ? (
                     <><CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Acknowledged</>

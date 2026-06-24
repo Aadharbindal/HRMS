@@ -1,21 +1,106 @@
 'use client';
 
-import { useState } from 'react';
-import { mockTeamMembers } from '../../../lib/mock-data/team';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import { Input } from '../../../components/ui/input';
-import { Search, Mail, MapPin, MoreVertical, Briefcase, PlusCircle, CheckCircle2, Clock } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../../../components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../../../components/ui/dialog';
+import { Search, Mail, MapPin, MoreVertical, Briefcase, PlusCircle, CheckCircle2, Clock, UserX, UserCheck } from 'lucide-react';
 import { useRole } from '../../../context/RoleContext';
+import { fetchWithAuth } from '../../../lib/auth/authService';
+
+interface Employee {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  department: string;
+  designation: string;
+  isActive: boolean;
+  dateOfJoining: string;
+  salary: number;
+}
 
 export default function TeamPage() {
   const { role } = useRole();
   const [searchQuery, setSearchQuery] = useState('');
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredTeam = mockTeamMembers.filter(member => 
-    member.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    member.designation.toLowerCase().includes(searchQuery.toLowerCase())
+  // Add Employee Form State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newEmp, setNewEmp] = useState({
+    firstName: '', lastName: '', email: '', department: '', designation: '', role: 'Employee'
+  });
+  const [selectedProfileEmployee, setSelectedProfileEmployee] = useState<Employee | null>(null);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  const loadTeam = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/Employee`);
+      if (res.ok) {
+        const data = await res.json();
+        setEmployees(data);
+      } else {
+        console.error("Failed to load employees");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadTeam();
+  }, []);
+
+  const handleAddEmployee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmp.firstName || !newEmp.lastName || !newEmp.email) return;
+
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/Employee`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newEmp)
+      });
+      if (res.ok) {
+        setIsAddModalOpen(false);
+        setNewEmp({ firstName: '', lastName: '', email: '', department: '', designation: '', role: 'Employee' });
+        loadTeam();
+      } else {
+        alert("Failed to add employee.");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const toggleEmployeeStatus = async (id: number, currentStatus: boolean) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/Employee/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !currentStatus })
+      });
+      if (res.ok) {
+        loadTeam();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const filteredTeam = employees.filter(member => 
+    `${member.firstName} ${member.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    (member.designation && member.designation.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -26,9 +111,49 @@ export default function TeamPage() {
           <p className="text-sm text-muted-foreground">Manage your direct reports.</p>
         </div>
         {(role === 'manager' || role === 'hr' || role === 'admin') && (
-          <Button size="icon" className="h-8 w-8 rounded-full shadow-sm bg-blue-600 hover:bg-blue-700">
-            <PlusCircle className="h-4 w-4" />
-          </Button>
+          <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+            <DialogTrigger asChild>
+              <Button size="icon" className="h-8 w-8 rounded-full shadow-sm bg-blue-600 hover:bg-blue-700 text-white">
+                <PlusCircle className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-[360px] rounded-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-sm">Add New Employee</DialogTitle>
+                <DialogDescription className="text-xs">Create a new team member account.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleAddEmployee} className="flex flex-col gap-3 mt-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">First Name</label>
+                    <Input value={newEmp.firstName} onChange={e => setNewEmp({...newEmp, firstName: e.target.value})} required className="text-xs h-9" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Last Name</label>
+                    <Input value={newEmp.lastName} onChange={e => setNewEmp({...newEmp, lastName: e.target.value})} required className="text-xs h-9" />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Email</label>
+                  <Input type="email" value={newEmp.email} onChange={e => setNewEmp({...newEmp, email: e.target.value})} required className="text-xs h-9" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Department</label>
+                    <Input value={newEmp.department} onChange={e => setNewEmp({...newEmp, department: e.target.value})} className="text-xs h-9" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Designation</label>
+                    <Input value={newEmp.designation} onChange={e => setNewEmp({...newEmp, designation: e.target.value})} className="text-xs h-9" />
+                  </div>
+                </div>
+                <DialogFooter className="mt-2">
+                  <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="text-xs h-9">Cancel</Button>
+                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-9">Create</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
 
@@ -43,59 +168,155 @@ export default function TeamPage() {
       </div>
 
       <div className="space-y-3 mt-2">
-        {filteredTeam.map((member) => (
-          <Card key={member.id} className="overflow-hidden border-slate-200">
-            <CardContent className="p-4">
-              <div className="flex justify-between items-start">
-                <div className="flex gap-3">
-                  <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-lg shadow-inner">
-                    {member.avatar}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 leading-tight">{member.name}</h3>
-                    <p className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-0.5">
-                      <Briefcase className="h-3 w-3" /> {member.designation}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-slate-200 text-slate-600">
-                        {member.department}
-                      </Badge>
-                      {member.status === 'active' ? (
-                        <span className="text-[10px] font-medium text-green-600 flex items-center gap-1 bg-green-50 px-1.5 rounded">
-                          <CheckCircle2 className="h-3 w-3" /> Active
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-medium text-amber-600 flex items-center gap-1 bg-amber-50 px-1.5 rounded">
-                          <Clock className="h-3 w-3" /> On Leave
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 -mr-2 -mt-2">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </div>
-              
-              <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-600">
-                <div className="flex items-center gap-1.5 truncate">
-                  <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">{member.email}</span>
-                </div>
-                <div className="flex items-center gap-1.5 truncate">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">{member.location}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {filteredTeam.length === 0 && (
+        {loading ? (
+          <div className="p-8 text-center text-slate-500">Loading team...</div>
+        ) : filteredTeam.length === 0 ? (
           <div className="p-8 text-center text-slate-500 border rounded-xl border-dashed">
             No team members found.
           </div>
+        ) : (
+          filteredTeam.map((member) => (
+            <Card key={member.id} className="overflow-hidden border-slate-200">
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex gap-3">
+                    <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-lg shadow-inner uppercase">
+                      {member.firstName?.[0] || ''}{member.lastName?.[0] || ''}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900 leading-tight">
+                        {member.firstName} {member.lastName}
+                      </h3>
+                      <p className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-0.5">
+                        <Briefcase className="h-3 w-3" /> {member.designation || 'Employee'}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-slate-200 text-slate-600">
+                          {member.department || 'Unassigned'}
+                        </Badge>
+                        {member.isActive ? (
+                          <span className="text-[10px] font-medium text-green-600 flex items-center gap-1 bg-green-50 px-1.5 rounded">
+                            <CheckCircle2 className="h-3 w-3" /> Active
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-amber-600 flex items-center gap-1 bg-amber-50 px-1.5 rounded">
+                            <Clock className="h-3 w-3" /> Inactive
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 -mr-2 -mt-2">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
+                        className="text-xs cursor-pointer"
+                        onClick={() => {
+                          setSelectedProfileEmployee(member);
+                          setIsProfileModalOpen(true);
+                        }}
+                      >
+                        View Profile
+                      </DropdownMenuItem>
+                      {(role === 'admin' || role === 'hr') && (
+                        <DropdownMenuItem 
+                          className="text-xs cursor-pointer flex items-center justify-between"
+                          onClick={() => toggleEmployeeStatus(member.id, member.isActive)}
+                        >
+                          {member.isActive ? (
+                            <><span className="text-amber-600">Deactivate</span> <UserX className="h-3.5 w-3.5 text-amber-600" /></>
+                          ) : (
+                            <><span className="text-green-600">Activate</span> <UserCheck className="h-3.5 w-3.5 text-green-600" /></>
+                          )}
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                
+                <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{member.email}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 truncate">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">Remote</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
         )}
       </div>
+
+      <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
+        <DialogContent className="max-w-[360px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold">Employee Profile</DialogTitle>
+          </DialogHeader>
+          {selectedProfileEmployee && (
+            <div className="flex flex-col gap-4 mt-2">
+              <div className="flex items-center gap-3 border-b pb-3">
+                <div className="h-14 w-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-xl shadow-inner uppercase">
+                  {selectedProfileEmployee.firstName?.[0] || ''}{selectedProfileEmployee.lastName?.[0] || ''}
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    {selectedProfileEmployee.firstName} {selectedProfileEmployee.lastName}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {selectedProfileEmployee.designation || 'Employee'}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Department</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{selectedProfileEmployee.department || 'Unassigned'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Role</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{selectedProfileEmployee.role || 'Employee'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Status</p>
+                  <p className="font-semibold mt-0.5 text-slate-800">
+                    {selectedProfileEmployee.isActive ? (
+                      <span className="text-green-600 font-semibold">Active</span>
+                    ) : (
+                      <span className="text-amber-600 font-semibold">Inactive</span>
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Joined On</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">
+                    {selectedProfileEmployee.dateOfJoining ? new Date(selectedProfileEmployee.dateOfJoining).toLocaleDateString() : 'N/A'}
+                  </p>
+                </div>
+                {(role === 'manager' || role === 'hr' || role === 'admin') && (
+                  <div className="col-span-2 border-t pt-2 mt-1">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase">Annual Salary</p>
+                    <p className="font-bold text-slate-900 text-sm mt-0.5">
+                      ${selectedProfileEmployee.salary ? selectedProfileEmployee.salary.toLocaleString() : '0'}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <DialogFooter className="mt-2">
+                <Button onClick={() => setIsProfileModalOpen(false)} className="text-xs h-9 bg-slate-800 hover:bg-slate-700 text-white w-full">Close</Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

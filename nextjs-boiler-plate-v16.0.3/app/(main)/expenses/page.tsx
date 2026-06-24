@@ -1,7 +1,8 @@
 'use client';
+
 import { useState, useEffect } from 'react';
 import { useRole } from '@/context/RoleContext';
-import { mockExpenses } from '@/lib/mock-data/expenses';
+import { fetchWithAuth } from '@/lib/auth/authService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,23 +10,45 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { 
-  DollarSign, Receipt, Plus, AlertTriangle, CheckCircle2, XCircle, Info, Landmark, Map
-} from 'lucide-react';
-import { Reimbursement, ExpenseCategory, ExpenseStatus } from '@/types';
+import { Receipt, Plus, AlertTriangle, Map } from 'lucide-react';
+
+interface Reimbursement {
+  id: number;
+  employeeId: number;
+  employeeName?: string;
+  category: string;
+  amount: number;
+  currency: string;
+  description: string;
+  date: string;
+  receiptAttached: boolean;
+  status: string;
+  policyCompliant: boolean;
+  policyMessage?: string;
+  submittedAt: string;
+  approverComment?: string;
+  mileage?: {
+    fromLocation: string;
+    toLocation: string;
+    distanceKm: number;
+    vehicleType: string;
+    ratePerKm: number;
+  };
+}
 
 export default function ExpensesPage() {
   const { role } = useRole();
   const [claims, setClaims] = useState<Reimbursement[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   
   // Submit Claim Form State
-  const [category, setCategory] = useState<ExpenseCategory>('travel');
+  const [category, setCategory] = useState('travel');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
   const [receiptAttached, setReceiptAttached] = useState(true);
-  const [expenseType, setExpenseType] = useState<'standard' | 'mileage'>('standard');
+  const [expenseType, setExpenseType] = useState('standard');
   
   // Mileage specific state
   const [fromLoc, setFromLoc] = useState('');
@@ -42,9 +65,27 @@ export default function ExpensesPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [isRejectOpen, setIsRejectOpen] = useState(false);
 
+  const fetchData = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/reimbursement`);
+      if (res.ok) {
+        setClaims(await res.json());
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    setClaims(mockExpenses);
-  }, []);
+    fetchData();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('claim') === 'true') {
+      setIsSubmitModalOpen(true);
+    }
+  }, [role]);
 
   // Policy Engine Check
   useEffect(() => {
@@ -53,15 +94,14 @@ export default function ExpensesPage() {
       setIsCompliant(true);
       return;
     }
-
     const amtVal = parseFloat(amount);
     if (isNaN(amtVal)) return;
 
     if (category === 'food' && amtVal > 50) {
-      setPolicyMessage('Food category claims exceed the daily meal limit of $50.');
+      setPolicyMessage('Food claims exceed the daily meal limit of $50.');
       setIsCompliant(false);
     } else if (category === 'travel' && amtVal > 500) {
-      setPolicyMessage('Travel expenses above $500 require executive pre-approval attachments.');
+      setPolicyMessage('Travel expenses above $500 require executive pre-approval.');
       setIsCompliant(false);
     } else if (category === 'accommodation' && amtVal > 250) {
       setPolicyMessage('Hotel bookings are capped at $250 per night.');
@@ -84,69 +124,71 @@ export default function ExpensesPage() {
     }
   }, [expenseType, distance, vehicle]);
 
-  const handleSubmitClaim = (e: React.FormEvent) => {
+  const handleSubmitClaim = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || !description || !date) return;
 
-    const newClaim: Reimbursement = {
-      id: `EXP${Date.now()}`,
-      employeeId: 'EMP001',
-      employeeName: 'Alice Johnson',
-      category,
-      amount: parseFloat(amount),
-      currency: 'USD',
-      description: expenseType === 'mileage' 
-        ? `Mileage Claim: ${fromLoc} to ${toLoc} (${distance} km). ${description}`
-        : description,
-      date,
-      receiptAttached: expenseType === 'mileage' ? false : receiptAttached,
-      taxable: false,
-      status: 'pending-approval',
-      policyCompliant: isCompliant,
-      policyMessage: policyMessage || undefined,
-      submittedAt: new Date().toISOString().split('T')[0],
-      mileage: expenseType === 'mileage' ? {
-        fromLocation: fromLoc,
-        toLocation: toLoc,
-        distanceKm: parseFloat(distance),
-        vehicleType: vehicle,
-        ratePerKm: vehicle === '4-wheeler' ? 0.45 : 0.20
-      } : undefined
-    };
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/reimbursement`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: expenseType === 'mileage' ? 'travel' : category,
+          amount: parseFloat(amount),
+          currency: 'USD',
+          description: expenseType === 'mileage' ? `Mileage: ${fromLoc} to ${toLoc} (${distance} km). ${description}` : description,
+          date,
+          receiptAttached: expenseType === 'mileage' ? false : receiptAttached,
+          policyCompliant: isCompliant,
+          policyMessage: policyMessage || undefined,
+          mileage: expenseType === 'mileage' ? {
+            fromLocation: fromLoc,
+            toLocation: toLoc,
+            distanceKm: parseFloat(distance),
+            vehicleType: vehicle,
+            ratePerKm: vehicle === '4-wheeler' ? 0.45 : 0.20
+          } : undefined
+        })
+      });
 
-    setClaims(prev => [newClaim, ...prev]);
-    setIsSubmitModalOpen(false);
-
-    // Reset fields
-    setAmount('');
-    setDescription('');
-    setDate('');
-    setFromLoc('');
-    setToLoc('');
-    setDistance('');
-  };
-
-  const handleDecision = (id: string, status: 'approved' | 'rejected', comment?: string) => {
-    setClaims(prev => prev.map(c => {
-      if (c.id === id) {
-        return {
-          ...c,
-          status,
-          approvedAt: status === 'approved' ? new Date().toISOString().split('T')[0] : undefined,
-          approverComment: comment || undefined
-        };
+      if (res.ok) {
+        setIsSubmitModalOpen(false);
+        setAmount(''); setDescription(''); setDate(''); setFromLoc(''); setToLoc(''); setDistance('');
+        fetchData();
       }
-      return c;
-    }));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handlePayoutRun = () => {
-    // Pay all approved claims
-    setClaims(prev => prev.map(c => c.status === 'approved' ? { ...c, status: 'paid', paidAt: new Date().toISOString().split('T')[0] } : c));
-    alert('Approved expense payouts disbursed successfully!');
+  const handleDecision = async (id: number, status: string, comment?: string) => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/reimbursement/${id}/decision`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, comment })
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const getStatusBadge = (status: ExpenseStatus) => {
+  const handlePayoutRun = async () => {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5056';
+      const res = await fetchWithAuth(`${baseUrl}/api/reimbursement/payout`, {
+        method: 'PUT'
+      });
+      if (res.ok) fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'paid':
         return <Badge className="bg-teal-500 hover:bg-teal-600 font-bold text-[9px] uppercase tracking-wide">Paid</Badge>;
@@ -163,7 +205,6 @@ export default function ExpensesPage() {
 
   return (
     <div className="p-4 flex flex-col gap-4">
-      {/* Page Header */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Expenses</h1>
@@ -172,8 +213,10 @@ export default function ExpensesPage() {
 
         {role === 'employee' && (
           <Dialog open={isSubmitModalOpen} onOpenChange={setIsSubmitModalOpen}>
-            <DialogTrigger render={<Button size="sm" className="bg-teal-600 hover:bg-teal-700 text-white text-xs gap-1 h-8 rounded-lg" />}>
-              <Plus className="h-4 w-4" /> Claim
+            <DialogTrigger asChild>
+              <Button size="sm" className="bg-teal-600 hover:bg-teal-700 text-white text-xs gap-1 h-8 rounded-lg">
+                <Plus className="h-4 w-4" /> Claim
+              </Button>
             </DialogTrigger>
             <DialogContent className="max-w-[360px] rounded-2xl overflow-y-auto max-h-[90vh]">
               <DialogHeader>
@@ -208,7 +251,6 @@ export default function ExpensesPage() {
                         <Input value={toLoc} onChange={e => setToLoc(e.target.value)} required placeholder="Client Site" className="text-xs h-9" />
                       </div>
                     </div>
-
                     <div className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col gap-1">
                         <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Vehicle Class</label>
@@ -268,7 +310,7 @@ export default function ExpensesPage() {
                     <Input type="date" value={date} onChange={e => setDate(e.target.value)} required className="text-xs h-9" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Calculated Amount (USD)</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Amount (USD)</label>
                     <Input 
                       type="number" 
                       value={amount} 
@@ -307,62 +349,54 @@ export default function ExpensesPage() {
       </div>
 
       {role === 'employee' ? (
-        <>
-          {/* Employee Claims history list */}
-          <Card className="shadow-sm border-slate-100">
-            <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-bold">Claim History</CardTitle>
-              <CardDescription className="text-xs">Status reports on submitted expense files</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {claims.length === 0 ? (
-                <div className="p-6 text-center text-slate-400 text-xs font-medium">
-                  No claims submitted.
-                </div>
-              ) : (
-                <div className="flex flex-col divide-y divide-slate-100">
-                  {claims.map((claim) => (
-                    <div key={claim.id} className="p-4 flex flex-col gap-1.5 hover:bg-slate-50/50 transition-all">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2.5">
-                          {claim.mileage ? (
-                            <Map className="h-5 w-5 text-teal-600" />
-                          ) : (
-                            <Receipt className="h-5 w-5 text-teal-600" />
-                          )}
-                          <div>
-                            <p className="text-xs font-bold text-slate-800">{claim.description}</p>
-                            <p className="text-[10px] text-slate-500 capitalize">{claim.category} • {claim.date}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-800">${claim.amount.toFixed(2)}</span>
-                          {getStatusBadge(claim.status)}
+        <Card className="shadow-sm border-slate-100">
+          <CardHeader className="pb-3 border-b">
+            <CardTitle className="text-sm font-bold">Claim History</CardTitle>
+            <CardDescription className="text-xs">Status reports on submitted expense files</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading history...</div>
+            ) : claims.length === 0 ? (
+              <div className="p-6 text-center text-slate-400 text-xs font-medium">No claims submitted.</div>
+            ) : (
+              <div className="flex flex-col divide-y divide-slate-100">
+                {claims.map((claim) => (
+                  <div key={claim.id} className="p-4 flex flex-col gap-1.5 hover:bg-slate-50/50 transition-all">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2.5">
+                        {claim.mileage ? <Map className="h-5 w-5 text-teal-600" /> : <Receipt className="h-5 w-5 text-teal-600" />}
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">{claim.description}</p>
+                          <p className="text-[10px] text-slate-500 capitalize">{claim.category} • {claim.date}</p>
                         </div>
                       </div>
-
-                      {claim.approverComment && (
-                        <div className="bg-rose-50 border border-rose-100 p-2 rounded text-[11px] text-rose-800 font-medium">
-                          <span className="font-bold">Approver comment:</span> &quot;{claim.approverComment}&quot;
-                        </div>
-                      )}
-
-                      {!claim.policyCompliant && (
-                        <div className="text-[10px] text-amber-600 font-bold flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3" />
-                          <span>Flagged for manual policy clearance exception review</span>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-800">${claim.amount.toFixed(2)}</span>
+                        {getStatusBadge(claim.status)}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </>
+
+                    {claim.approverComment && (
+                      <div className="bg-rose-50 border border-rose-100 p-2 rounded text-[11px] text-rose-800 font-medium">
+                        <span className="font-bold">Approver comment:</span> &quot;{claim.approverComment}&quot;
+                      </div>
+                    )}
+
+                    {!claim.policyCompliant && (
+                      <div className="text-[10px] text-amber-600 font-bold flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />
+                        <span>Flagged for manual policy clearance exception review</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       ) : (
         <>
-          {/* Manager / Admin Audit Inbox */}
           {role === 'hr' && claims.some(c => c.status === 'approved') && (
             <Card className="shadow-sm border-slate-100 bg-teal-50/50 border-teal-100">
               <CardContent className="p-4 flex items-center justify-between">
@@ -383,10 +417,10 @@ export default function ExpensesPage() {
               <CardDescription className="text-xs">Needs verification of receipts</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              {claims.filter(c => c.status === 'pending-approval').length === 0 ? (
-                <div className="p-6 text-center text-slate-400 text-xs font-medium">
-                  Claims vault is clean.
-                </div>
+              {loading ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">Loading claims...</div>
+              ) : claims.filter(c => c.status === 'pending-approval').length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-xs font-medium">Claims vault is clean.</div>
               ) : (
                 <div className="flex flex-col divide-y divide-slate-100">
                   {claims.filter(c => c.status === 'pending-approval').map((claim) => (
@@ -444,14 +478,11 @@ export default function ExpensesPage() {
         </>
       )}
 
-      {/* Reject Modal */}
       <Dialog open={isRejectOpen} onOpenChange={setIsRejectOpen}>
         <DialogContent className="max-w-[340px] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-sm">Reject Claim</DialogTitle>
-            <DialogDescription className="text-xs">
-              Provide policy check rejection reasons.
-            </DialogDescription>
+            <DialogDescription className="text-xs">Provide policy check rejection reasons.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3.5 mt-2">
             <Input 
@@ -462,9 +493,7 @@ export default function ExpensesPage() {
               className="text-xs h-9"
             />
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="text-xs h-9">
-                Cancel
-              </Button>
+              <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="text-xs h-9">Cancel</Button>
               <Button onClick={() => {
                 if (selectedClaim && rejectReason) {
                   handleDecision(selectedClaim.id, 'rejected', rejectReason);
